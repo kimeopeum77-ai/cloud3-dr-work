@@ -35,12 +35,19 @@ jobs:
         with:
           role-to-assume: ${{ github.event_name == 'pull_request' && vars.PLAN_ROLE_ARN || vars.APPLY_ROLE_ARN }}
           aws-region: ap-northeast-2
+      # 호스트 러너 주소는 매번 바뀌고 GitHub 전체 대역은 너무 넓다 — 이 실행의 /32 만 EKS API 에 잠깐 연다(ALB 에는 열지 않는다)
+      - name: 러너 주소
+        if: github.event_name != 'pull_request'   # PR plan 은 평소 상태(관리 대역만)를 본다
+        run: echo "TF_VAR_ci_runner_cidrs=[\"$(curl -fsS https://checkip.amazonaws.com)/32\"]" >> "$GITHUB_ENV"
       - name: site-apps 먼저 지우기(클러스터가 있을 때)
         if: inputs.action == 'destroy'
-        working-directory: site-apps
         run: |
-          terraform init -input=false
-          if aws eks describe-cluster --name nube-dr >/dev/null 2>&1; then terraform destroy -input=false -auto-approve; fi
+          terraform -chdir=site-apps init -input=false
+          if aws eks describe-cluster --name nube-dr >/dev/null 2>&1; then
+            terraform -chdir=site init -input=false
+            terraform -chdir=site apply -input=false -auto-approve -target=module.eks   # 러너 /32 를 API 에 연다
+            terraform -chdir=site-apps destroy -input=false -auto-approve
+          fi
       - name: site
         working-directory: site
         run: |
@@ -55,3 +62,8 @@ jobs:
           aws eks wait cluster-active --name nube-dr
           terraform init -input=false
           terraform apply -input=false -auto-approve
+      - name: 러너 주소 닫기
+        if: always() && github.event_name != 'pull_request' && inputs.action != 'destroy'
+        working-directory: site
+        env: { TF_VAR_ci_runner_cidrs: "[]" }
+        run: terraform apply -input=false -auto-approve -target=module.eks

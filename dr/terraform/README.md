@@ -32,7 +32,7 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 
 ## 복구 사이트(GitHub Actions)
 
-`.github/workflows/site.yml` — PR 에서는 plan, main 에 합쳐지면 site → site-apps 를 apply, 수동 실행은 입력 `action` 으로 `apply`(기본 — 변수만 바꾼 전환 · WAF) 또는 `destroy`(site-apps → site 순서로 지운다). main 합치기는 저장소 보호 규칙으로 **승인 3명**(5명 중 3명). 저장소 변수: `PLAN_ROLE_ARN` · `APPLY_ROLE_ARN`(bootstrap 출력), `ADMIN_CIDRS` · `ALLOWED_CIDRS`(JSON 목록), `DNS_SWITCHED` · `WAF_ENABLED` · `CLEANROOM_ENABLED`.
+`.github/workflows/site.yml` — PR 에서는 plan, main 에 합쳐지면 site → site-apps 를 apply, 수동 실행은 입력 `action` 으로 `apply`(기본 — 변수만 바꾼 전환 · WAF) 또는 `destroy`(site-apps → site 순서로 지운다). main 합치기는 저장소 보호 규칙으로 **승인 3명**(5명 중 3명). 저장소 변수: `PLAN_ROLE_ARN` · `APPLY_ROLE_ARN`(bootstrap 출력), `ADMIN_CIDRS` · `ALLOWED_CIDRS`(JSON 목록), `DNS_SWITCHED` · `WAF_ENABLED` · `CLEANROOM_ENABLED`. EKS API 는 관리 대역에만 열려 있어, 워크플로가 실행하는 동안만 러너 주소 `/32` 를 더했다가(`ci_runner_cidrs`) 끝나면 뺀다. `ADMIN_CIDRS` 는 30개까지(Keycloak `/admin` 허용 규칙을 3개씩 나눠 담는다).
 
 ## 확인한 것(2026-10-08, AWS 에는 적용하지 않음)
 

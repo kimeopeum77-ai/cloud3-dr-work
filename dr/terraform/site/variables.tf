@@ -7,6 +7,17 @@ variable "kubernetes_version" {
 variable "admin_cidrs" {
   description = "관리 대역 — EKS API · Keycloak /admin. D-10 의 대체 접속 대역 표"
   type        = list(string)
+  validation {
+    # /admin 허용 규칙은 3개씩 우선순위 10 ~ 19 에 담는다(20 은 거부 규칙). EKS 공개 접근 대역은 40개까지
+    condition     = length(var.admin_cidrs) >= 1 && length(var.admin_cidrs) <= 30
+    error_message = "admin_cidrs 는 1 ~ 30 개"
+  }
+}
+
+variable "ci_runner_cidrs" {
+  description = "EKS API 를 잠깐 열어 줄 GitHub 호스트 러너의 /32 — 워크플로가 실행 때만 넣는다. 사람은 비운다"
+  type        = list(string)
+  default     = []
 }
 
 variable "allowed_cidrs" {

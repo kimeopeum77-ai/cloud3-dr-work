@@ -109,9 +109,10 @@ module "eks" {
   create_kms_key    = false
   encryption_config = null
 
+  # 공개 접근은 관리 대역만. GitHub 호스트 러너는 실행할 때만 자기 /32 를 더하고 끝나면 뺀다(site.yml)
   endpoint_private_access      = true
   endpoint_public_access       = true
-  endpoint_public_access_cidrs = var.admin_cidrs
+  endpoint_public_access_cidrs = distinct(concat(var.admin_cidrs, var.ci_runner_cidrs))
 
   enable_cluster_creator_admin_permissions = true # gh-dr-apply 가 site-apps 를 적용한다
   access_entries = { for i, arn in distinct(concat([data.aws_iam_role.admin.arn], var.eks_admin_principal_arns)) : "admin-${i}" => {
@@ -250,10 +251,12 @@ resource "aws_lb_listener" "https" {
   }
 }
 
-# Keycloak /admin — 관리 대역이면 넘기고(10), 아니면 403(20). 나머지는 이름대로(100 ~)
+# Keycloak /admin — 관리 대역이면 넘기고(10 ~ 19), 아니면 403(20). 나머지는 이름대로(100 ~)
+# ALB 규칙 하나의 조건 값은 5개까지(이름 1 + 경로 1) — 관리 대역은 규칙마다 3개씩 나눠 담는다
 resource "aws_lb_listener_rule" "admin_allow" {
+  for_each     = { for i, c in chunklist(var.admin_cidrs, 3) : tostring(i) => c }
   listener_arn = aws_lb_listener.https.arn
-  priority     = 10
+  priority     = 10 + tonumber(each.key)
   action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.app["keycloak"].arn
@@ -265,8 +268,13 @@ resource "aws_lb_listener_rule" "admin_allow" {
     path_pattern { values = ["/admin*"] }
   }
   condition {
-    source_ip { values = var.admin_cidrs }
+    source_ip { values = each.value }
   }
+}
+
+moved {
+  from = aws_lb_listener_rule.admin_allow
+  to   = aws_lb_listener_rule.admin_allow["0"]
 }
 
 resource "aws_lb_listener_rule" "admin_deny" {
