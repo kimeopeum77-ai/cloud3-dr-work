@@ -29,7 +29,8 @@ resource "helm_release" "argocd" {
   create_namespace = true
   wait             = true
   depends_on       = [helm_release.kyverno]
-  # 온프레미스 허브(sec-1 의 argocd.yaml)와 같은 값 — url 만 다르다
+  # 온프레미스 허브(sec-1 의 argocd.yaml)와 같은 값 — url 만 다르다. 허브의 Application 건강 검사(Lua)는 넣지 않는다:
+  # 여기서는 argocd-apps 차트가 앱을 바로 만들어 root 앱의 웨이브가 없다
   values = [yamlencode({
     dex   = { enabled = false }
     redis = { image = { repository = "docker.io/library/redis" } }

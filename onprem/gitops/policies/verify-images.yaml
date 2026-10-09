@@ -1,6 +1,6 @@
 # 자체 이미지(Gitea · ECR)는 서명 두 개 — CI 키(B-7) 와 릴리스 담당자 키(B-8) — 가 모두 있어야 뜬다
 # 공식 이미지(gw 캐시로 받는 것)는 대상이 아니다. 폐쇄망이라 투명성 로그(Rekor · CT)는 보지 않는다
-# 처음에는 Audit(기록만) → B-8 시험이 끝나면 validationActions 를 [Deny] 로 바꾼다
+# 처음에는 Audit(기록만) → PolicyReport 를 확인한 뒤 validationActions 를 [Deny] 로 바꾸고 B-8 확인을 한다
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
 metadata:
