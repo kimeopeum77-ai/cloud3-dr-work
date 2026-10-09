@@ -38,3 +38,18 @@ run "plan_disaster" {
     error_message = "재해 때 켜진다"
   }
 }
+run "plan_many_admins" {
+  command = plan
+  variables {
+    admin_cidrs     = ["203.0.113.1/32", "203.0.113.2/32", "203.0.113.3/32", "203.0.113.4/32", "203.0.113.5/32", "203.0.113.6/32", "203.0.113.7/32"]
+    ci_runner_cidrs = ["192.0.2.10/32"]
+  }
+  assert {
+    condition     = length(aws_lb_listener_rule.admin_allow) == 3 && alltrue([for r in aws_lb_listener_rule.admin_allow : r.priority < 20])
+    error_message = "관리 대역 일곱은 /admin 허용 규칙 셋(우선순위 10 ~ 12)"
+  }
+  assert {
+    condition     = !contains(flatten([for i in aws_security_group.alb.ingress : i.cidr_blocks]), "192.0.2.10/32")
+    error_message = "러너 /32 는 EKS API 에만 — ALB 에는 열지 않는다"
+  }
+}

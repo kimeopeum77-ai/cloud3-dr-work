@@ -19,7 +19,7 @@
 | k3s 설치 · 차트 | k3s 에어갭 설치 · `config.yaml` · `registries.yaml` · 자동 설치 폴더(HelmChart) | C-2 |
 | 배포 · 클러스터 등록 | Argo CD · `argocd cluster add` · ksops(공식 이미지) | C-3 |
 | 서명 · 정책 | cosign · Kyverno `ImageValidatingPolicy` | B-7 · B-8 |
-| 덤프 사본 · 복원 검증 | 2차 `db_backup.sh`(DB편 8.9 원문 — 실제 2차에 없어 `files/db-b/root/` 에 둠) + rclone 암호화 원격(crypt) | A-7 · A-8 |
+| 덤프 사본 · 복원 검증 | 2차 `db_backup.sh`(DB편 8.9 원문 — 실제 2차에 없어 `files/db-b/root/` 에 둠, A-7 이 db-a · db-b 에 먼저 적용) + rclone 암호화 원격(crypt) | A-7 · A-8 |
 | 키 나눠 보관(5명 중 3명) | SOPS `shamir_threshold` + age(Windows 판) | B-10 · B-13 |
 | 공인 인증서 | lego(DNS-01, Route 53) | D-5 |
 | CA · 인증서 | openssl | B-3 |

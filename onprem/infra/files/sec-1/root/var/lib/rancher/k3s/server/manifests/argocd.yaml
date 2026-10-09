@@ -16,7 +16,7 @@ spec:
     configs:
       cm:
         kustomize.buildOptions: --enable-alpha-plugins --enable-exec
-        url: https://argocd.nube.it.kr
+        # 화면(UI)은 바깥에 열지 않는다 — sec-1 에서 CLI(argocd login --core)로만. 그래서 url 을 두지 않는다
         # Argo CD 1.8 부터 Application 의 건강 상태를 기본으로 보지 않는다 — 그러면 root 앱의 웨이브가
         # 아래 앱이 Healthy 가 되기를 기다리지 않아 '정책(0)이 앱(1)보다 먼저'가 보장되지 않는다(Argo CD 공식 문서의 Lua)
         resource.customizations.health.argoproj.io_Application: |
