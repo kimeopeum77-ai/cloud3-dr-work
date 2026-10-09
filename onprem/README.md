@@ -55,6 +55,7 @@
 | rclone 암호화 사본 | 하루 한 벌만 골라 복사 · 암호문 · `cryptcheck` 0 차이 · 복원 |
 | SOPS 5명 중 3명(Windows 판, 가이드 B-10 명령 그대로) | 3명 조합 10/10, 2명 0/10, 4명 성공, 평문 없음. 같은 파일을 Linux sops 로도 풀림 |
 | nft · compose · 영역 파일 · 매니페스트 | `nft -c` · `docker compose config` · `named-checkzone` · k3d 서버 검증 통과 |
+| 점검 웹 마이그레이션 Job 순서 — Argo CD 10.10.0 · k3d(2026-10-09) | 옛 PreSync 는 첫 동기화에서 `CreateContainerConfigError`(설정 ConfigMap 이 아직 없음), 고친 Sync 웨이브 1 은 ConfigMap → Service → Job(완료) → Deployment 순서로 `Synced · Healthy` |
 | 라우터 6대 정책 — 실제 패킷(2026-10-09) | 2차 네임스페이스 시험 틀(`netseg-lab.py`, 3차판 원고)로 251건 실패 0 — 통신 69 ~ 73 통과(71 은 rt-data 정책 경로 → rt-dmz masquerade), db-a 1500 · db-b 443 직접 · db-b 1501 막힘 |
 | 승격 플레이북 — 실제 db-b 배치(2026-10-08) | 스택 이름 · 볼륨 · `postgres-ko-patroni:18` · etcd systemd 를 흉내 — 두 번 실행 실패 0 |
 

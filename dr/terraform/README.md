@@ -32,7 +32,7 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 
 ## 복구 사이트(GitHub Actions)
 
-`.github/workflows/site.yml` — PR 에서는 plan, main 에 합쳐지면 site → site-apps 를 apply, 수동 실행은 입력 `action` 으로 `apply`(기본 — 변수만 바꾼 전환 · WAF) 또는 `destroy`(site-apps → site 순서로 지운다). main 합치기는 저장소 보호 규칙으로 **승인 3명**(5명 중 3명). 저장소 변수: `PLAN_ROLE_ARN` · `APPLY_ROLE_ARN`(bootstrap 출력), `ADMIN_CIDRS` · `ALLOWED_CIDRS`(JSON 목록), `DNS_SWITCHED` · `WAF_ENABLED` · `CLEANROOM_ENABLED`.
+`.github/workflows/site.yml` — PR 에서는 plan, main 에 합쳐지면 site → site-apps 를 apply, 수동 실행은 입력 `action` 으로 `apply`(기본 — 변수만 바꾼 전환 · WAF) 또는 `destroy`(site-apps → site 순서로 지운다). main 합치기는 저장소 보호 규칙으로 **승인 3명**(5명 중 3명) — GitHub 무료 플랜에서는 공개 저장소에서만 걸 수 있다(비공개면 유료 플랜). 저장소 변수: `PLAN_ROLE_ARN` · `APPLY_ROLE_ARN`(bootstrap 출력), `ADMIN_CIDRS` · `ALLOWED_CIDRS`(JSON 목록), `DNS_SWITCHED` · `WAF_ENABLED` · `CLEANROOM_ENABLED`.
 
 ## 확인한 것(2026-10-08, AWS 에는 적용하지 않음)
 
