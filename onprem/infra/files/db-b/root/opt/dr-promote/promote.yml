@@ -46,7 +46,7 @@
       ansible.builtin.shell: |
         [ -f {{ stacks_dir }}/{{ item }}/compose.yml ] || { echo 없음; exit 0; }
         cd {{ stacks_dir }}/{{ item }} && docker compose down 2>&1
-      loop: [maxscale, haproxy, etcd, postgres, mariadb]
+      loop: [maxscale, haproxy, postgres, mariadb]   # etcd 는 위의 systemd 작업이 맡는다
       register: down
       changed_when: "'Removed' in down.stdout or 'Stopped' in down.stdout"
 
@@ -116,6 +116,9 @@
         - { n: db-dump-dr.timer, s: stopped, e: false }
         - { n: mnt-dbdump.mount, s: stopped, e: false }
         - { n: db-dump-aws.timer, s: started, e: true }
+      # 골든 이미지로 새로 띄운 DB 서버(A-12)에는 이 유닛들이 없다 — 없는 유닛에서 멈추지 않고 넘어간다
+      # (①의 keepalived · etcd 와 같은 방식. 덤프 사본이 실제로 켜졌는지는 A-10 확인에서 본다)
+      failed_when: false
       when: not promote_test
 
     - name: 결과

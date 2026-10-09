@@ -4,5 +4,7 @@ After=network-online.target
 [Service]
 Type=oneshot
 Environment=RCLONE_CONFIG=/etc/rclone/rclone.conf AWS_PROFILE=dump-put
+# 시스템 서비스에는 HOME 이 없어 AWS SDK 가 ~/.aws/config 의 프로필을 못 찾는다 — 파일을 직접 가리킨다
+Environment=AWS_CONFIG_FILE=/root/.aws/config
 ExecStart=/usr/local/bin/rclone copy /backup dump-s3: --max-age 26h --include "all_db_*_00*.sql.gz"
 ExecStartPost=/usr/local/bin/rclone check /backup dump-s3: --one-way --size-only --max-age 26h --include "all_db_*_00*.sql.gz"   # 넣기 역할은 읽지 못한다

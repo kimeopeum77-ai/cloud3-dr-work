@@ -110,8 +110,14 @@ build {
     ]
   }
 
+  # 디렉터리 source 끝에 / 가 없으면 /tmp/dr-promote/dr-promote 로 한 겹 더 들어간다 — / 를 붙여 내용만 올린다
+  # (내용만 올릴 때는 받는 디렉터리가 미리 있어야 한다 — 접속 계정으로 만든다)
+  provisioner "shell" {
+    inline = ["rm -rf /tmp/dr-promote && mkdir -p /tmp/dr-promote"]
+  }
+
   provisioner "file" {
-    source      = var.promote_dir
+    source      = "${var.promote_dir}/"
     destination = "/tmp/dr-promote"
   }
 

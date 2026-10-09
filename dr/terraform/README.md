@@ -25,6 +25,7 @@ cd bootstrap-dr
 terraform init && terraform apply -var-file ~/dr-tfvars/bootstrap.tfvars
 mv backend.tf.after backend.tf && terraform init -migrate-state -backend-config="profile=dr"   # state 를 방금 만든 버킷으로
 cd ../backup  && terraform init -backend-config="profile=dr" && terraform apply -var-file ~/dr-tfvars/backup.tfvars
+aws drs initialize-service --profile dr --region ap-northeast-2   # dr-base 키 정책이 가리키는 DRS 서비스 연결 역할을 먼저 만든다(B-9 · D-7)
 cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply -var-file ~/dr-tfvars/dr-base.tfvars
 ```
 
@@ -32,7 +33,13 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 
 ## 복구 사이트(GitHub Actions)
 
-`.github/workflows/site.yml` — PR 에서는 plan, main 에 합쳐지면 site → site-apps 를 apply, 수동 실행은 입력 `action` 으로 `apply`(기본 — 변수만 바꾼 전환 · WAF) 또는 `destroy`(site-apps → site 순서로 지운다). main 합치기는 저장소 보호 규칙으로 **승인 3명**(5명 중 3명). 저장소 변수: `PLAN_ROLE_ARN` · `APPLY_ROLE_ARN`(bootstrap 출력), `ADMIN_CIDRS` · `ALLOWED_CIDRS`(JSON 목록), `DNS_SWITCHED` · `WAF_ENABLED` · `CLEANROOM_ENABLED`. EKS API 는 관리 대역에만 열려 있어, 워크플로가 실행하는 동안만 러너 주소 `/32` 를 더했다가(`ci_runner_cidrs`) 끝나면 뺀다. `ADMIN_CIDRS` 는 30개까지(Keycloak `/admin` 허용 규칙을 3개씩 나눠 담는다).
+`.github/workflows/site.yml` — PR 에서는 plan, main 에 합쳐지면 site → site-apps 를 apply, 수동 실행은 입력 `action` 으로 `apply`(기본 — 변수만 바꾼 전환 · WAF) 또는 `destroy`(site-apps → site 순서로 지운다). main 합치기는 저장소 보호 규칙으로 **승인 3명**(5명 중 3명). 저장소 변수: `PLAN_ROLE_ARN` · `APPLY_ROLE_ARN`(bootstrap 출력), `ADMIN_CIDRS` · `ALLOWED_CIDRS`(JSON 목록), `DNS_SWITCHED` · `WAF_ENABLED` · `CLEANROOM_ENABLED`, `EKS_ADMIN_ARNS`(JSON 목록). EKS API 는 관리 대역에만 열려 있어, 워크플로가 실행하는 동안만 러너 주소 `/32` 를 더했다가(`ci_runner_cidrs`) 끝나면 뺀다. `ADMIN_CIDRS` 는 30개까지(Keycloak `/admin` 허용 규칙을 3개씩 나눠 담는다).
+
+`site` 는 `dr-base`(3 — D-5 · B-9)가 만든 역할 · 공개 영역을 이름으로 찾으므로 그것이 먼저 적용되어 있어야 한다. 관리자 PC 에서 plan 만 볼 때(읽기 전용 `dr-read` 는 잠금 파일을 쓰지 못한다):
+
+```bash
+cd site && terraform init -backend-config="profile=dr-read" && terraform plan -lock=false -var-file ~/dr-tfvars/site.tfvars
+```
 
 ## 확인한 것(2026-10-08, AWS 에는 적용하지 않음)
 
