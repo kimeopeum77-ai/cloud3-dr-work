@@ -1,4 +1,4 @@
-# k3s 가 자동으로 설치한다(3차 C-3) — 허브(sec-1)에만. 복구 사이트(EKS)와 같은 차트 · 같은 판
+# k3s 가 자동으로 설치한다(3차 C-2 에서 놓는다) — 허브(sec-1)에만. 복구 사이트(EKS)와 같은 차트 · 같은 판
 # dex 는 끄고(Keycloak OIDC 직접), redis 는 docker.io 공식 이미지(gw 5000), SOPS 는 ksops(공식 이미지)로 푼다
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
@@ -17,6 +17,21 @@ spec:
       cm:
         kustomize.buildOptions: --enable-alpha-plugins --enable-exec
         url: https://argocd.nube.it.kr
+        # Argo CD 1.8 부터 Application 의 건강 상태를 기본으로 보지 않는다 — 그러면 root 앱의 웨이브가
+        # 아래 앱이 Healthy 가 되기를 기다리지 않아 '정책(0)이 앱(1)보다 먼저'가 보장되지 않는다(Argo CD 공식 문서의 Lua)
+        resource.customizations.health.argoproj.io_Application: |
+          hs = {}
+          hs.status = "Progressing"
+          hs.message = ""
+          if obj.status ~= nil then
+            if obj.status.health ~= nil then
+              hs.status = obj.status.health.status
+              if obj.status.health.message ~= nil then
+                hs.message = obj.status.health.message
+              end
+            end
+          end
+          return hs
       params:
         server.insecure: true
     repoServer:

@@ -23,6 +23,20 @@ resource "aws_iam_role" "kms_admin" {
   })
 }
 
+# 키 정책은 계정에 위임만 한다 — 이 역할이 키를 관리하려면 IAM 권한이 따로 있어야 한다. 사용(Encrypt · Decrypt)은 주지 않는다
+resource "aws_iam_role_policy" "kms_admin" {
+  role = aws_iam_role.kms_admin.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Resource = aws_kms_key.drs.arn, Action = [
+        "kms:DescribeKey", "kms:EnableKey", "kms:DisableKey", "kms:ScheduleKeyDeletion",
+        "kms:CancelKeyDeletion", "kms:PutKeyPolicy", "kms:TagResource",
+      ] },
+    ]
+  })
+}
+
 data "aws_iam_policy_document" "kms" {
   statement {
     sid       = "AccountAdminExceptDestroy"

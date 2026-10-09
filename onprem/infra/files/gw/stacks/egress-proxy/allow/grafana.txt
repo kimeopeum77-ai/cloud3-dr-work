@@ -1,4 +1,5 @@
-# ops-1 Grafana — CloudWatch 보기
+# ops-1 Grafana — CloudWatch 보기, 임시 자격
 monitoring.ap-northeast-2.amazonaws.com
 logs.ap-northeast-2.amazonaws.com
 sts.ap-northeast-2.amazonaws.com
+rolesanywhere.ap-northeast-2.amazonaws.com

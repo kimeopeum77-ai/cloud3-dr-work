@@ -31,7 +31,7 @@
 
 | 무엇 | 값 |
 |---|---|
-| 산 도메인 | `nube.it.kr`(가비아에서 구매 예정 + Route 53 NS 위임) — 앱은 `<앱>.nube.it.kr`, edge 의 새 이름 server 블록은 `infra/files/edge-*/root/etc/nginx/conf.d/nube.it.kr.conf` |
+| 산 도메인 | `nube.it.kr`(가비아에서 구매 + Route 53 NS 위임 완료) — 앱은 `<앱>.nube.it.kr`, edge 의 새 이름 server 블록은 `infra/files/edge-*/root/etc/nginx/conf.d/nube.it.kr.conf` |
 | AWS 이름 | 덤프 버킷 `nube-it-kr-dr-dump` · 감사 `nube-it-kr-dr-trail` · state `nube-it-kr-dr-tfstate` · EKS `nube-dr` · KMS `alias/drs-replication` · 역할 `dump-put` `restore-read` `drs-agent-install` `ecr-push` `acme-dns` · Roles Anywhere `netseg-internal-ca` / `onprem-servers` — 전체 표는 가이드 4.11 |
 | DB 이름 | `db-pg.test.internal`(→ 192.168.50.13) · `db-maria.test.internal`(→ 192.168.50.11) |
 | 복구 VPC 대역 | `10.80.0.0/16` |

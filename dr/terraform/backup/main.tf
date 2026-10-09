@@ -52,7 +52,7 @@ resource "aws_s3_bucket_public_access_block" "dump" {
 resource "aws_s3_bucket_lifecycle_configuration" "dump" {
   bucket = aws_s3_bucket.dump.id
   rule {
-    id     = "dump-35d" # E-3 — 보관 기간(30일) 안에서는 규칙도 지우지 못한다
+    id     = "dump-35d" # E-3 — Object Lock 은 객체만 지킨다. 규칙은 바꾸거나 지울 수 있어 변경 시도 경보(C-8)가 본다
     status = "Enabled"
     filter { prefix = "db/" }
     expiration { days = 35 }
@@ -232,6 +232,11 @@ data "aws_iam_policy_document" "restore_read" {
   statement {
     actions   = ["s3:ListBucket"]
     resources = [aws_s3_bucket.dump.arn]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["db/*", "db/"]
+    }
   }
 }
 

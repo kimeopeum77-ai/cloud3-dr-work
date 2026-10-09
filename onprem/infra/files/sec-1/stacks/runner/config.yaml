@@ -5,6 +5,6 @@ runner:
     - "ci:docker://gw.test.internal:5002/ci-ansible:1"            # 2차 infra 검사 그대로
     - "build:docker://gw.test.internal:5000/rockylinux/rockylinux:9"   # 3차 이미지 빌드 · 서명 — 공식 Rocky 이미지
 container:
-  # 빌드 작업만 호스트 docker 를 쓴다(이미지 빌드 · 넣기). 다른 볼륨은 허용하지 않는다
+  # 호스트 docker 소켓은 이미지 빌드 · 넣기에 쓴다 — container.options 는 라벨을 가리지 않아 ci 작업에도 붙는다. 다른 볼륨은 허용하지 않는다
   options: "-v /var/run/docker.sock:/var/run/docker.sock"
   valid_volumes: ["/var/run/docker.sock"]
