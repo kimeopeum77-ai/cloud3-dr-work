@@ -45,3 +45,9 @@
 기각 예: edge 프록시 주소(머신 주소가 맞음), lego 와일드카드 파일 이름(5.5.2 에 --cert.name 있음 — 실제 받아 확인), VMware NVMe BIOS(실제 확인), 워크플로 plan 잠금(이미 -lock=false).
 남은 것: 중간 · 낮음 정리는 클라우드 원격 에이전트가 비공개 저장소 kimeopeum77-ai/cloud3-dr-work 의 브랜치 triage-medium-low 에서 진행(로컬에는 PR 확인 뒤 반영 필요).
 결정 필요(추가): Argo CD UI 를 프록시로 열지(argocd.nube.it.kr 은 영역 · 설정에만 있고 nginx · 통신 없음) 아니면 sec-1 CLI 로만.
+
+## 10-09 오후 — 추가 검증
+- Argo CD 10.10.0 · k3d 실제 동기화: 마이그레이션 Job 옛 PreSync 는 첫 동기화 실패(CreateContainerConfigError), 고친 Sync 웨이브 1 은 성공 → A-5 · README 기록
+- API 정책 3차판 ↔ onprem: c3.py 의 itam-node 6443 sed 가 생성 문서에서 두 줄로 쪼개지던 결함(내 실수) 고침 · 실제로 쳐서 확인, nfs-srv 2049(통신 73) 확인 추가
+- API 개요 ↔ 가이드: **콜드 대기에서 진행표 순서가 깨짐**(키를 없는 클러스터에 넣고, DB 를 없는 서브넷에 띄움) → 14.1 · D-10 · E-4 · 3.11 순서를 '키 풀기 → 복구 사이트 적용 → DB → 키 반입 · 앱'으로
+- 결정 추가: ① GitHub 승인 3명 강제는 무료 플랜이면 공개 저장소만 — 공개로 둘지 유료로 할지 ② 출구: 개요는 NAT 인스턴스(월 $13), 가이드 · Terraform 은 NAT 게이트웨이(IAM 을 만들 수 없어서) — 개요 비용 표를 고칠지 ③ 개요의 덤프 보관(준수 모드 · 일주월 세대 · Glacier) ↔ 가이드(거버넌스 · 35일)
