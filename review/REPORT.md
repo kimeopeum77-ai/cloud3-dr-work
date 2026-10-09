@@ -33,3 +33,15 @@
 
 ## 못 한 것
 - 실제 서버 읽기 전용 현황 수집 — 공유 세션이 닫혀 있음(암호 필요)
+
+## 10-09 낮 — Claude API 교차 검토(크레딧 사용)
+| 회차 | 대상 | 요청 · 토큰 | 지적 | 반영 |
+|---|---|---|---|---|
+| 1 | 카드 57개 + 가리키는 파일 | 57 · 입력 40만 · 출력 11만 | 104(높음 20) | 높음 15 · 중간 약 25 · 낮음 7 반영, 나머지 기각(근거 확인) |
+| 2 | 고친 가이드 카드 57개 | 57 · 입력 42만 · 출력 11만 | 56(높음 4) | 높음 4 모두 반영(같은 원인 묶음) |
+| 파일 | Terraform 5 · Packer · gitops · k3s · db-b · gw/edge · CI 12묶음 | 12 · 입력 10만 · 출력 6만 | 50 | 높음 · 확실한 중간 중 맞는 것 반영, F1 · F10 기각 |
+
+주요 실제 결함(반영): 데이터 디스크 마운트 순서(A-3) · DRS 시험 VM 정책 경로(D-2) · Terraform 시험이 내 임시 경로를 읽음 · 릴리스가 git 없는 이미지 · 없는 Dockerfile 이름 · DRS CLI 불리언 플래그 · 감사 버킷이 흐름 로그 거부 · SOPS 규칙이 암호문 이름에 안 맞음 · 넣기 역할로 S3 cryptcheck 불가 · 마이그레이션 Job 이 ConfigMap 보다 먼저 · Kyverno 가 Pod Identity 보다 먼저 · B-9 DRS 초기화 누락 · sudo 경로에 rclone 없음 · kubeconfig 권한 · Keycloak 되돌리기 순서 · 2차 db_backup.sh 원문을 onprem 에 둠.
+기각 예: edge 프록시 주소(머신 주소가 맞음), lego 와일드카드 파일 이름(5.5.2 에 --cert.name 있음 — 실제 받아 확인), VMware NVMe BIOS(실제 확인), 워크플로 plan 잠금(이미 -lock=false).
+남은 것: 중간 · 낮음 정리는 클라우드 원격 에이전트가 비공개 저장소 kimeopeum77-ai/cloud3-dr-work 의 브랜치 triage-medium-low 에서 진행(로컬에는 PR 확인 뒤 반영 필요).
+결정 필요(추가): Argo CD UI 를 프록시로 열지(argocd.nube.it.kr 은 영역 · 설정에만 있고 nginx · 통신 없음) 아니면 sec-1 CLI 로만.
