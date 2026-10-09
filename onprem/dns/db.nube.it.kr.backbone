@@ -1,5 +1,5 @@
 $TTL 300
-@   IN SOA  ns1.test.internal. admin.test.internal. ( 2026100801 3600 600 604800 300 )
+@   IN SOA  ns1.test.internal. admin.test.internal. ( 2026100901 3600 600 604800 300 )
     IN NS   ns1.test.internal.
     IN NS   ns2.test.internal.
 ; 백본 뷰 — 관리자 PC 는 rt-dmz 주소로(2차 test.internal 백본 뷰와 같은 방식)
@@ -12,4 +12,4 @@ mattermost  IN A 192.168.33.234
 gitea       IN A 192.168.33.234
 zabbix      IN A 192.168.33.234
 wazuh       IN A 192.168.33.234
-argocd      IN A 192.168.33.234
+; Argo CD 화면은 열지 않는다(관리 화면 노출 최소화) — sec-1 에서 CLI(argocd login --core)로만(C-3)
