@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0a5bbf"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a5a00"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e3aa3"/></marker></defs>
+  <rect x="10" y="20" width="300" height="150" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="160.0" y="78.25" text-anchor="middle" font-size="18" fill="#0a5bbf" font-weight="700">로그인한 사람</text>
+  <text x="160.0" y="108.05" text-anchor="middle" font-size="14" fill="#3a3a3f">토큰의 조직 ID(org_id)</text>
+  <text x="160.0" y="129.75" text-anchor="middle" font-size="14" fill="#6e6e73">Cognito · Keycloak 의 클레임</text>
+  <line x1="310" y1="95" x2="356" y2="95" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="360" y="20" width="300" height="150" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="510.0" y="67.4" text-anchor="middle" font-size="18" fill="#0a5bbf" font-weight="700">웹 — 요청마다</text>
+  <text x="510.0" y="97.2" text-anchor="middle" font-size="14" fill="#3a3a3f">트랜잭션 처음에</text>
+  <text x="510.0" y="118.9" text-anchor="middle" font-size="14" fill="#3a3a3f">app.tenant_id = 그 조직</text>
+  <text x="510.0" y="140.6" text-anchor="middle" font-size="14" fill="#6e6e73">set_config(…, true) — 그 트랜잭션만</text>
+  <line x1="660" y1="95" x2="706" y2="95" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="710" y="20" width="280" height="150" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="850.0" y="67.4" text-anchor="middle" font-size="18" fill="#1f7a3d" font-weight="700">RDS cld3-db</text>
+  <text x="850.0" y="97.2" text-anchor="middle" font-size="14" fill="#3a3a3f">접속 계정 cld3_app</text>
+  <text x="850.0" y="118.9" text-anchor="middle" font-size="14" fill="#6e6e73">NOBYPASSRLS · SUPERUSER 아님</text>
+  <text x="850.0" y="140.6" text-anchor="middle" font-size="14" fill="#6e6e73">SSL 강제(force_ssl)</text>
+  <rect x="10" y="200" width="980" height="130" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="26" y="236" text-anchor="start" font-size="18" fill="#1f7a3d" font-weight="700">RLS — 표마다 걸린 정책 tenant_isolation</text>
+  <text x="26" y="267.35" text-anchor="start" font-size="15" fill="#3a3a3f">모든 테넌트 표에 org_id 칸 · RLS ENABLE + FORCE(표 주인에게도)</text>
+  <text x="26" y="290.6" text-anchor="start" font-size="15" fill="#3a3a3f">정책: org_id = app_tenant()  — 지금 트랜잭션의 조직 행만 보이고, 그 조직으로만 쓸 수 있다</text>
+  <text x="26" y="313.85" text-anchor="start" font-size="15" fill="#6e6e73">앱 코드가 WHERE 를 빠뜨려도 DB 가 거른다 · 조직을 안 넣은 연결은 아무 행도 못 본다</text>
+  <rect x="10" y="355" width="470" height="155" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="26" y="389" text-anchor="start" font-size="17" fill="#6e3aa3" font-weight="700">치환표 cld3-map(DynamoDB)</text>
+  <text x="26" y="418.35" text-anchor="start" font-size="14" fill="#3a3a3f">고객 계정 번호 · ARN → 의미 없는 토큰</text>
+  <text x="26" y="440.05" text-anchor="start" font-size="14" fill="#3a3a3f">원래 값은 KMS 키 alias/cld3-map 으로 암호화</text>
+  <text x="26" y="461.75" text-anchor="start" font-size="14" fill="#6e6e73">수집 Lambda: 암호화만 · 웹: 복호만</text>
+  <rect x="520" y="355" width="470" height="155" rx="14" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="536" y="389" text-anchor="start" font-size="17" fill="#9a5a00" font-weight="700">키 · 비밀 · 백업</text>
+  <text x="536" y="418.35" text-anchor="start" font-size="14" fill="#3a3a3f">KMS alias/cld3-data — RDS · 스냅샷 · 비밀 · S3</text>
+  <text x="536" y="440.05" text-anchor="start" font-size="14" fill="#3a3a3f">비밀 cld3/app-db — 앱 접속 정보(웹 · 수집 · 리포트만)</text>
+  <text x="536" y="461.75" text-anchor="start" font-size="14" fill="#3a3a3f">백업 7일(무료 플랜 1일) · 지울 때 최종 스냅샷</text>
+  <text x="536" y="483.45" text-anchor="start" font-size="14" fill="#6e6e73">키 · 비밀 · 치환표는 부트스트랩 — 매일 지우지 않는다</text>
+</svg>

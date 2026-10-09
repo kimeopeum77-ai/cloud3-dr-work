@@ -1,0 +1,29 @@
+# 골든 이미지(AMI) — 매월 1일 + 손으로. 이미지 빌드 전용 역할(gh-image-build)로, 최근 3개만 남긴다(C-7)
+name: golden-image
+on:
+  schedule: [{ cron: "0 18 1 * *" }]   # 매월 2일 03:00(KST)
+  workflow_dispatch: {}
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  ami:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-packer@main
+        with: { version: 1.16.1 }
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.IMAGE_ROLE_ARN }}
+          aws-region: ap-northeast-2
+      - run: packer init . && packer validate -var promote_dir=dr-promote .
+      - run: packer build -only='amazon-ebs.*' -var promote_dir=dr-promote .
+      - name: 최근 3개만
+        run: |
+          aws ec2 describe-images --owners self --filters Name=tag:Role,Values=golden-db \
+            --query 'sort_by(Images,&CreationDate)[:-3].[ImageId,BlockDeviceMappings[0].Ebs.SnapshotId]' --output text |
+          while read ami snap; do
+            aws ec2 deregister-image --image-id "$ami"
+            aws ec2 delete-snapshot --snapshot-id "$snap"
+          done

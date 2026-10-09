@@ -1,0 +1,27 @@
+namespace: compweb
+resources: [deployment.yaml, service.yaml, migrate-job.yaml, cronjobs.yaml, pdb.yaml]
+images:
+  - name: compweb
+    newName: gitea.test.internal/web/compweb
+    newTag: "1.1.36"   # 판은 이 한 줄 — 2차 deploy/container/compose.yml 과 같은 판
+configMapGenerator:
+  - name: compweb-env
+    literals:   # 2차 /opt/stacks/compweb/.env 의 비밀 아닌 값 — 바꾸지 않는다
+      - TZ=Asia/Seoul
+      - APP_ENV=prod
+      - APP_BASE_URL=https://web.test.internal          # B-6 에서 https://web.nube.it.kr
+      - AUTH_MODE=oidc
+      - OIDC_ISSUER=https://keycloak.test.internal/realms/Project   # B-6 에서 keycloak.nube.it.kr
+      - OIDC_CLIENT_ID=https://web.test.internal
+      - OIDC_CA_BUNDLE=/etc/pki/tls/certs/ca-bundle.crt
+      - SESSION_TTL_MINUTES=600
+      - SESSION_IDLE_MINUTES=30
+      - ROLE_INSPECTOR_GROUP=/SSO-test/compweb-inspector
+      - ROLE_APPROVER_GROUP=/SSO-test/compweb-approver
+      - BACKCHANNEL_ALLOWED_IPS=127.0.0.1,192.168.40.10,192.168.40.11,192.168.40.13,192.168.20.11
+      - WAZUH_URL=https://wazuh.manager:55000
+      - WAZUH_USER=compweb
+      - WAZUH_CA_BUNDLE=/etc/pki/tls/certs/ca-bundle.crt
+      - NOTIFY_EVENTS=all
+      - BACKUP_DIR=/mnt/backup/compweb
+      - CATALOG_DIR=/opt/compweb/catalog

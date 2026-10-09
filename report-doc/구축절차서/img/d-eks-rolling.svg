@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0a5bbf"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a5a00"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e3aa3"/></marker></defs>
+  <rect x="10" y="10" width="232" height="50" rx="10" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="126.0" y="39.675" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">① 시작</text>
+  <rect x="10" y="72" width="232" height="190" rx="10" fill="#fff1e0" stroke="#f2cf9a" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="126" y="96" text-anchor="middle" font-size="14" fill="#9a5a00" font-weight="700">대상 그룹 cld3-web</text>
+  <rect x="26" y="112" width="200" height="58" rx="8" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="126.0" y="135.05" text-anchor="middle" font-size="15" fill="#1f7a3d" font-weight="700">A(옛 판)</text>
+  <text x="126.0" y="161.95000000000002" text-anchor="middle" font-size="13" fill="#6e6e73">healthy</text>
+  <text x="16" y="292" text-anchor="start" font-size="13" fill="#3a3a3f">요청은 A 가 받는다</text>
+  <rect x="258" y="10" width="232" height="50" rx="10" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="374.0" y="39.675" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">② 새 파드 B</text>
+  <rect x="258" y="72" width="232" height="190" rx="10" fill="#fff1e0" stroke="#f2cf9a" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="374" y="96" text-anchor="middle" font-size="14" fill="#9a5a00" font-weight="700">대상 그룹 cld3-web</text>
+  <rect x="274" y="112" width="200" height="58" rx="8" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="374.0" y="135.05" text-anchor="middle" font-size="15" fill="#1f7a3d" font-weight="700">A(옛 판)</text>
+  <text x="374.0" y="161.95000000000002" text-anchor="middle" font-size="13" fill="#6e6e73">healthy</text>
+  <rect x="274" y="182" width="200" height="58" rx="8" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="374.0" y="205.05" text-anchor="middle" font-size="15" fill="#9a5a00" font-weight="700">B(새 판)</text>
+  <text x="374.0" y="231.95000000000002" text-anchor="middle" font-size="13" fill="#6e6e73">initial</text>
+  <text x="264" y="292" text-anchor="start" font-size="13" fill="#3a3a3f">maxSurge 1 — 하나 더 띄운다.</text>
+  <text x="264" y="313" text-anchor="start" font-size="13" fill="#3a3a3f">Fargate VM 이 뜨고 readinessProbe</text>
+  <text x="264" y="334" text-anchor="start" font-size="13" fill="#3a3a3f">/health 통과 → 컨트롤러가 B 를 대상</text>
+  <text x="264" y="355" text-anchor="start" font-size="13" fill="#3a3a3f">그룹에 등록</text>
+  <line x1="244" y1="35" x2="256" y2="35" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="506" y="10" width="232" height="50" rx="10" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="622.0" y="39.675" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">③ 준비 게이트</text>
+  <rect x="506" y="72" width="232" height="190" rx="10" fill="#fff1e0" stroke="#f2cf9a" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="622" y="96" text-anchor="middle" font-size="14" fill="#9a5a00" font-weight="700">대상 그룹 cld3-web</text>
+  <rect x="522" y="112" width="200" height="58" rx="8" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="622.0" y="135.05" text-anchor="middle" font-size="15" fill="#1f7a3d" font-weight="700">A(옛 판)</text>
+  <text x="622.0" y="161.95000000000002" text-anchor="middle" font-size="13" fill="#6e6e73">healthy</text>
+  <rect x="522" y="182" width="200" height="58" rx="8" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="622.0" y="205.05" text-anchor="middle" font-size="15" fill="#1f7a3d" font-weight="700">B(새 판)</text>
+  <text x="622.0" y="231.95000000000002" text-anchor="middle" font-size="13" fill="#6e6e73">healthy</text>
+  <text x="512" y="292" text-anchor="start" font-size="13" fill="#3a3a3f">대상 그룹이 B 를 healthy 로 봐야 B</text>
+  <text x="512" y="313" text-anchor="start" font-size="13" fill="#3a3a3f">가 Ready — maxUnavailable 0 이라</text>
+  <text x="512" y="334" text-anchor="start" font-size="13" fill="#3a3a3f">그 전엔 A 를 안 내린다</text>
+  <line x1="492" y1="35" x2="504" y2="35" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="754" y="10" width="232" height="50" rx="10" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="870.0" y="39.675" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">④ A 내리기</text>
+  <rect x="754" y="72" width="232" height="190" rx="10" fill="#fff1e0" stroke="#f2cf9a" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="870" y="96" text-anchor="middle" font-size="14" fill="#9a5a00" font-weight="700">대상 그룹 cld3-web</text>
+  <rect x="770" y="112" width="200" height="58" rx="8" fill="#fdeceb" stroke="#f0b8b3" stroke-width="2"/>
+  <text x="870.0" y="135.05" text-anchor="middle" font-size="15" fill="#b3261e" font-weight="700">A(옛 판)</text>
+  <text x="870.0" y="161.95000000000002" text-anchor="middle" font-size="13" fill="#6e6e73">draining</text>
+  <rect x="770" y="182" width="200" height="58" rx="8" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="870.0" y="205.05" text-anchor="middle" font-size="15" fill="#1f7a3d" font-weight="700">B(새 판)</text>
+  <text x="870.0" y="231.95000000000002" text-anchor="middle" font-size="13" fill="#6e6e73">healthy</text>
+  <text x="760" y="292" text-anchor="start" font-size="13" fill="#3a3a3f">A 를 대상 그룹에서 빼고(draining)</text>
+  <text x="760" y="313" text-anchor="start" font-size="13" fill="#3a3a3f">preStop 20초 동안 받던 요청을 마저</text>
+  <text x="760" y="334" text-anchor="start" font-size="13" fill="#3a3a3f">→ 종료</text>
+  <line x1="740" y1="35" x2="752" y2="35" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="10" y="385" width="980" height="76" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="500.0" y="417.40000000000003" text-anchor="middle" font-size="14" fill="#3a3a3f">k3s(K권 4.6)와 같은 롤링에 '대상 그룹에서 건강해질 때까지'가 더해진 것 — 이름공간 cld3 의 라벨 하나</text>
+  <text x="500.0" y="439.1" text-anchor="middle" font-size="14" fill="#6e6e73">elbv2.k8s.aws/pod-readiness-gate-inject: enabled · ECS 의 최소 100% · 헬스 체크 대기와 같은 뜻</text>
+</svg>

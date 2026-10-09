@@ -1,0 +1,4 @@
+# 비밀 값만 — 서비스와 떼어 둔다. 복구 사이트에서는 재해 선언 때만 켠다(3.5 주의 · B-13)
+# secret.enc.yaml 은 secret.example.yaml 을 sops -e 로 암호화한 것(평문은 올리지 않는다)
+namespace: compweb
+generators: [secret-generator.yaml]

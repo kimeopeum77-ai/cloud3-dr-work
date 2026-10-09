@@ -1,0 +1,245 @@
+# DR 전용 계정 기반 — 사람이 관리자로 한 번 적용한다(3차 B-2 · D-3 · C-7). 지우지 않는다
+# 처음에는 로컬 state 로 적용하고, 끝나면 backend.hcl 로 이 버킷에 옮긴다(README)
+
+data "aws_caller_identity" "me" {}
+
+# ── Terraform state 버킷 — 다섯 루트가 함께 쓴다(키만 다름), S3 기본 잠금(use_lockfile)
+resource "aws_s3_bucket" "state" {
+  bucket = "nube-it-kr-dr-tfstate"
+  lifecycle { prevent_destroy = true }
+}
+
+resource "aws_s3_bucket_versioning" "state" {
+  bucket = aws_s3_bucket.state.id
+  versioning_configuration { status = "Enabled" }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
+  bucket = aws_s3_bucket.state.id
+  rule {
+    apply_server_side_encryption_by_default { sse_algorithm = "AES256" }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "state" {
+  bucket                  = aws_s3_bucket.state.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# ── GitHub Actions — 장기 키 없이 OIDC 로 역할을 맡는다
+resource "aws_iam_openid_connect_provider" "github" {
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+}
+
+locals {
+  repo        = "${var.github_org}/${var.tf_repo}"
+  me          = data.aws_caller_identity.me.account_id
+  role_prefix = "dr"
+  human_roles = { dr-admin = "arn:aws:iam::aws:policy/AdministratorAccess", dr-read = "arn:aws:iam::aws:policy/ReadOnlyAccess" }
+}
+
+data "aws_iam_policy_document" "gh_trust" {
+  for_each = {
+    plan  = "repo:${local.repo}:pull_request"        # PR 에서는 plan 만
+    apply = "repo:${local.repo}:ref:refs/heads/main" # main 에 합쳐진 것만 apply(합치기는 5명 중 3명 승인 — 저장소 보호 규칙)
+  }
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = [each.value]
+    }
+  }
+}
+
+resource "aws_iam_role" "gh_plan" {
+  name               = "gh-dr-plan"
+  assume_role_policy = data.aws_iam_policy_document.gh_trust["plan"].json
+}
+
+resource "aws_iam_role_policy_attachment" "gh_plan_read" {
+  role       = aws_iam_role.gh_plan.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}
+
+resource "aws_iam_role" "gh_apply" {
+  name               = "gh-dr-apply"
+  assume_role_policy = data.aws_iam_policy_document.gh_trust["apply"].json
+}
+
+# 복구 사이트(site · site-apps)만 만들고 지운다. IAM 쓰기 · KMS 키 삭제 · DRS 설정 변경은 없다(D-3)
+data "aws_iam_policy_document" "gh_apply" {
+  statement {
+    sid = "SiteResources"
+    actions = [
+      "ec2:*", "elasticloadbalancing:*", "eks:*", "acm:*", "wafv2:*", "logs:*",
+      "route53:*", "autoscaling:Describe*", "ssm:GetParameter*", "sts:GetCallerIdentity",
+      "iam:Get*", "iam:List*", "kms:DescribeKey", "kms:ListAliases",
+    ]
+    resources = ["*"]
+  }
+  statement {
+    sid       = "PassOnlyPreparedRoles"
+    actions   = ["iam:PassRole"]
+    resources = [for n in ["dr-eks-cluster", "dr-eks-auto-node", "dr-recovered-db", "dr-kyverno-ecr-read"] : "arn:aws:iam::${data.aws_caller_identity.me.account_id}:role/${n}"]
+  }
+  statement {
+    sid       = "ServiceLinkedRoles"
+    actions   = ["iam:CreateServiceLinkedRole"]
+    resources = ["*"]
+    condition {
+      test     = "StringLike"
+      variable = "iam:AWSServiceName"
+      values   = ["eks.amazonaws.com", "elasticloadbalancing.amazonaws.com", "autoscaling.amazonaws.com"]
+    }
+  }
+  statement {
+    sid       = "State"
+    actions   = ["s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = [aws_s3_bucket.state.arn, "${aws_s3_bucket.state.arn}/site/*", "${aws_s3_bucket.state.arn}/site-apps/*"]
+  }
+  statement {
+    sid       = "NeverFromCI"
+    effect    = "Deny"
+    actions   = ["route53:DeleteHostedZone", "ec2:DeleteSnapshot", "ec2:DeregisterImage"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "gh_apply" {
+  role   = aws_iam_role.gh_apply.id
+  policy = data.aws_iam_policy_document.gh_apply.json
+}
+
+# 골든 이미지 빌드 전용(C-7) — 관리 평면 역할과 나눈다. 임시 EC2 · AMI 등록만
+data "aws_iam_policy_document" "gh_image_trust" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${var.github_org}/${var.image_repo}:ref:refs/heads/main"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "gh_image" {
+  name               = "gh-image-build"
+  assume_role_policy = data.aws_iam_policy_document.gh_image_trust.json
+}
+
+data "aws_iam_policy_document" "gh_image" {
+  statement {
+    actions = [
+      "ec2:RunInstances", "ec2:TerminateInstances", "ec2:StopInstances", "ec2:Describe*",
+      "ec2:CreateImage", "ec2:RegisterImage", "ec2:DeregisterImage", "ec2:CreateTags", "ec2:CreateSnapshot",
+      "ec2:DeleteSnapshot", "ec2:CreateKeyPair", "ec2:DeleteKeyPair", "ec2:CreateSecurityGroup",
+      "ec2:DeleteSecurityGroup", "ec2:AuthorizeSecurityGroupIngress", "ec2:ModifyImageAttribute",
+      "ec2:GetPasswordData", "ssm:GetParameter",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "gh_image" {
+  role   = aws_iam_role.gh_image.id
+  policy = data.aws_iam_policy_document.gh_image.json
+}
+
+# ── 예산 경보(B-2) — 실제 비용 기준 $50 · $100 · $150
+resource "aws_budgets_budget" "monthly" {
+  name         = "dr-monthly"
+  budget_type  = "COST"
+  limit_amount = tostring(var.budget_limit_usd)
+  limit_unit   = "USD"
+  time_unit    = "MONTHLY"
+
+  dynamic "notification" {
+    for_each = [50, 100, 150]
+    content {
+      comparison_operator        = "GREATER_THAN"
+      threshold                  = notification.value
+      threshold_type             = "ABSOLUTE_VALUE"
+      notification_type          = "ACTUAL"
+      subscriber_email_addresses = [var.alert_email]
+    }
+  }
+}
+
+# ── 사람 접속(4.2) — 사람마다 IAM 사용자 + MFA. 사용자는 역할을 맡는 것만 할 수 있다
+# 콘솔 비밀번호는 Terraform 이 다루지 않는다 — 관리자가 `aws iam create-login-profile --user-name <이름> --password-reset-required`
+# 로 임시 비밀번호를 주고, 각자 첫 로그인에서 바꾸고 MFA 장치를 단다
+resource "aws_iam_user" "people" {
+  for_each      = toset(var.people)
+  name          = each.value
+  force_destroy = true
+}
+
+resource "aws_iam_group" "people" {
+  name = "${local.role_prefix}-people"
+}
+
+resource "aws_iam_group_membership" "people" {
+  name  = "${local.role_prefix}-people"
+  group = aws_iam_group.people.name
+  users = [for u in aws_iam_user.people : u.name]
+}
+
+resource "aws_iam_group_policy" "people" {
+  group = aws_iam_group.people.name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = "sts:AssumeRole", Resource = [for r in aws_iam_role.human : r.arn] },
+      { Effect = "Allow", Resource = "arn:aws:iam::*:user/$${aws:username}", Action = [
+        "iam:ChangePassword", "iam:GetUser", "iam:CreateAccessKey", "iam:ListAccessKeys", "iam:DeleteAccessKey",
+        "iam:EnableMFADevice", "iam:ListMFADevices", "iam:ResyncMFADevice",
+      ] },
+      { Effect = "Allow", Resource = "arn:aws:iam::*:mfa/*", Action = ["iam:CreateVirtualMFADevice"] },
+    ]
+  })
+}
+
+resource "aws_iam_role" "human" {
+  for_each = local.human_roles
+  name     = each.key
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { AWS = "arn:aws:iam::${local.me}:root" }
+      Condition = { Bool = { "aws:MultiFactorAuthPresent" = "true" } }
+    }]
+  })
+  max_session_duration = 14400
+}
+
+resource "aws_iam_role_policy_attachment" "human" {
+  for_each   = local.human_roles
+  role       = aws_iam_role.human[each.key].name
+  policy_arn = each.value
+}

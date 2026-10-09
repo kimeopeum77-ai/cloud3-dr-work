@@ -1,0 +1,63 @@
+# 점검 웹 저장소(web/compweb)의 .gitea/workflows/release.yml — 3차 B-7
+# 태그 v* 를 올리면: 빌드 → 취약점 검사 → Gitea 레지스트리 넣기 → CI 키 서명 → ECR 로 복사(서명 포함)
+# 사람 서명(릴리스 담당자, B-8)이 더해져야 두 사이트에서 뜬다(Kyverno). 도구는 Gitea generic(반입 4.8)에서
+name: release
+on: { push: { tags: ["v*"] } }
+jobs:
+  build:
+    runs-on: build
+    env:
+      PKG: http://192.168.20.13:3000/api/packages/netseg/generic
+      IMG: gitea.test.internal/web/compweb
+      ECR: ${{ vars.ECR_REGISTRY }}            # <DR 계정>.dkr.ecr.ap-northeast-2.amazonaws.com — 저장소 변수
+      HTTPS_PROXY: http://192.168.40.15:3128
+      NO_PROXY: .test.internal,192.168.0.0/16,127.0.0.1
+      AWS_PROFILE: ecr-push
+      AWS_CONFIG_FILE: /tmp/aws/config
+    steps:
+      - name: 소스
+        run: |
+          # 작업 이미지(공식 rockylinux:9)에는 git 이 없다 — Gitea 의 묶음 받기(API)로 그 커밋을 받는다
+          mkdir src && curl -fsSL -H "Authorization: token ${{ gitea.token }}" \
+            "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/archive/$GITHUB_SHA.tar.gz" | tar -xz -C src --strip-components=1
+      - name: 도구 — 판 · 체크섬은 반입 기록(4.9)과 같다
+        run: |
+          set -e
+          get() { curl -fsSL "$PKG/$1/$2/$3" -o "/usr/local/bin/$4" && chmod +x "/usr/local/bin/$4"; }
+          get docker-cli 29.8.2 docker docker
+          get cosign 3.1.3 cosign-linux-amd64 cosign
+          get trivy 0.75.0 trivy trivy
+          get aws-signing-helper 1.8.5 aws_signing_helper aws_signing_helper
+          get ecr-login 0.10.1 docker-credential-ecr-login docker-credential-ecr-login
+          curl -fsSL "$PKG/tools-sha256/1/SHA256SUMS" | (cd /usr/local/bin && sha256sum -c --ignore-missing)
+      - name: 빌드
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          DOCKER_BUILDKIT=0 docker build -q -t "$IMG:$V" -f src/Dockerfile src   # buildx 를 반입하지 않는다 — 예전 빌더를 명시
+          echo "V=$V" >> "$GITHUB_ENV"
+      - name: 취약점 검사 — DB 는 gw ghcr 캐시(5004)에서
+        run: |
+          trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed \
+            --db-repository gw.test.internal:5004/aquasecurity/trivy-db:2 "$IMG:$V"
+      - name: Gitea 레지스트리에 넣기
+        run: |
+          echo "${{ secrets.REGISTRY_PUSH_TOKEN }}" | docker login gitea.test.internal -u ci --password-stdin
+          docker push -q "$IMG:$V"
+          D=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMG:$V"); echo "D=${D#*@}" >> "$GITHUB_ENV"
+      - name: CI 키 서명(폐쇄망 — 투명성 로그 없음, Kyverno 가 읽는 형식)
+        env: { COSIGN_PASSWORD: "${{ secrets.CI_COSIGN_PASSWORD }}" }
+        run: |
+          printf '%s' "${{ secrets.CI_COSIGN_KEY }}" > /tmp/ci.key
+          cosign sign --yes --key /tmp/ci.key --tlog-upload=false --use-signing-config=false --new-bundle-format=false "$IMG@$D"
+          shred -u /tmp/ci.key
+      - name: ECR 로 복사(이미지 + 서명) — Roles Anywhere 임시 자격, gw 프록시
+        run: |
+          mkdir -p /tmp/aws /etc/pki/rolesanywhere ~/.docker
+          printf '%s' "${{ secrets.RA_CERT }}" > /etc/pki/rolesanywhere/runner.crt
+          printf '%s' "${{ secrets.RA_KEY }}" > /etc/pki/rolesanywhere/runner.key; chmod 600 /etc/pki/rolesanywhere/runner.key
+          printf '[profile ecr-push]\nregion = ap-northeast-2\ncredential_process = aws_signing_helper credential-process --certificate /etc/pki/rolesanywhere/runner.crt --private-key /etc/pki/rolesanywhere/runner.key --trust-anchor-arn %s --profile-arn %s --role-arn %s\n' \
+            "${{ vars.RA_TRUST_ANCHOR_ARN }}" "${{ vars.RA_PROFILE_ARN }}" "${{ vars.RA_ECR_PUSH_ROLE_ARN }}" > /tmp/aws/config
+          printf '{"credHelpers":{"%s":"ecr-login"}}' "$ECR" > ~/.docker/config.json
+          echo "${{ secrets.REGISTRY_PUSH_TOKEN }}" | cosign login gitea.test.internal -u ci --password-stdin
+          cosign copy --force "$IMG@$D" "$ECR/compweb:$V"
+          echo "다이제스트 $D — 릴리스 담당자 서명(B-8) 차례"

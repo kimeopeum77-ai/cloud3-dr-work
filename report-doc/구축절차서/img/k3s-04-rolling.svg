@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+  <text x="10" y="28" font-size="18" font-weight="700" fill="#1d1d1f">새 판(1.28)으로 — 하나씩 띄우고, 준비되면 하나씩 내린다</text>
+  <g font-size="14" font-weight="600" text-anchor="middle">
+    <text x="105" y="62" fill="#6e6e73">시작</text>
+    <rect x="40" y="72" width="130" height="34" rx="8" fill="#e6f0fb" stroke="#0a5bbf"/><text x="105" y="94" fill="#0a5bbf">1.27</text>
+    <rect x="40" y="112" width="130" height="34" rx="8" fill="#e6f0fb" stroke="#0a5bbf"/><text x="105" y="134" fill="#0a5bbf">1.27</text>
+    <rect x="40" y="152" width="130" height="34" rx="8" fill="#e6f0fb" stroke="#0a5bbf"/><text x="105" y="174" fill="#0a5bbf">1.27</text>
+    <line x1="180" y1="129" x2="226" y2="129" stroke="#3a3a3f" stroke-width="2" marker-end="url(#a)"/>
+    <text x="305" y="62" fill="#6e6e73">새 하나 뜸</text>
+    <rect x="240" y="72" width="130" height="34" rx="8" fill="#e6f0fb" stroke="#0a5bbf"/><text x="305" y="94" fill="#0a5bbf">1.27</text>
+    <rect x="240" y="112" width="130" height="34" rx="8" fill="#e6f0fb" stroke="#0a5bbf"/><text x="305" y="134" fill="#0a5bbf">1.27</text>
+    <rect x="240" y="152" width="130" height="34" rx="8" fill="#e6f0fb" stroke="#0a5bbf"/><text x="305" y="174" fill="#0a5bbf">1.27</text>
+    <rect x="240" y="192" width="130" height="34" rx="8" fill="#e8f4ec" stroke="#1f7a3d"/><text x="305" y="214" fill="#1f7a3d">1.28 준비됨</text>
+    <line x1="380" y1="129" x2="426" y2="129" stroke="#3a3a3f" stroke-width="2" marker-end="url(#a)"/>
+    <text x="505" y="62" fill="#6e6e73">옛 하나 내림</text>
+    <rect x="440" y="72" width="130" height="34" rx="8" fill="#f5f5f7" stroke="#d2d2d7" stroke-dasharray="5 4"/><text x="505" y="94" fill="#8e8e93">내려감</text>
+    <rect x="440" y="112" width="130" height="34" rx="8" fill="#e6f0fb" stroke="#0a5bbf"/><text x="505" y="134" fill="#0a5bbf">1.27</text>
+    <rect x="440" y="152" width="130" height="34" rx="8" fill="#e6f0fb" stroke="#0a5bbf"/><text x="505" y="174" fill="#0a5bbf">1.27</text>
+    <rect x="440" y="192" width="130" height="34" rx="8" fill="#e8f4ec" stroke="#1f7a3d"/><text x="505" y="214" fill="#1f7a3d">1.28</text>
+    <line x1="580" y1="129" x2="626" y2="129" stroke="#3a3a3f" stroke-width="2" marker-end="url(#a)"/>
+    <text x="700" y="62" fill="#6e6e73">… 되풀이</text>
+    <line x1="770" y1="129" x2="816" y2="129" stroke="#3a3a3f" stroke-width="2" marker-end="url(#a)"/>
+    <text x="900" y="62" fill="#6e6e73">끝</text>
+    <rect x="835" y="72" width="130" height="34" rx="8" fill="#e8f4ec" stroke="#1f7a3d"/><text x="900" y="94" fill="#1f7a3d">1.28</text>
+    <rect x="835" y="112" width="130" height="34" rx="8" fill="#e8f4ec" stroke="#1f7a3d"/><text x="900" y="134" fill="#1f7a3d">1.28</text>
+    <rect x="835" y="152" width="130" height="34" rx="8" fill="#e8f4ec" stroke="#1f7a3d"/><text x="900" y="174" fill="#1f7a3d">1.28</text>
+  </g>
+  <rect x="10" y="250" width="980" height="140" rx="14" fill="#fdeceb" stroke="#f3c1bc" stroke-width="2"/>
+  <text x="28" y="282" font-size="18" font-weight="700" fill="#b3261e">망가진 판(9.99) — 새 파드가 준비되지 못하면 옛 파드를 내리지 않는다</text>
+  <g font-size="14" font-weight="600" text-anchor="middle">
+    <rect x="40" y="300" width="130" height="34" rx="8" fill="#e8f4ec" stroke="#1f7a3d"/><text x="105" y="322" fill="#1f7a3d">1.28 요청 처리</text>
+    <rect x="190" y="300" width="130" height="34" rx="8" fill="#e8f4ec" stroke="#1f7a3d"/><text x="255" y="322" fill="#1f7a3d">1.28 요청 처리</text>
+    <rect x="340" y="300" width="130" height="34" rx="8" fill="#e8f4ec" stroke="#1f7a3d"/><text x="405" y="322" fill="#1f7a3d">1.28 요청 처리</text>
+    <rect x="490" y="300" width="190" height="34" rx="8" fill="#fff" stroke="#b3261e" stroke-width="2"/><text x="585" y="322" fill="#b3261e">9.99 ImagePullBackOff</text>
+  </g>
+  <text x="40" y="368" font-size="15" fill="#3a3a3f">요청은 계속 1.28 파드가 받는다 → rollout undo 로 앞 판에. 준비 확인(readinessProbe)이 없으면 바뀌는 순간 한두 번 실패할 수 있다(4.6).</text>
+</svg>

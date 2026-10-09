@@ -1,0 +1,7 @@
+[Unit]
+Description=매일 덤프 사본 — 03:30(2차 00:00 덤프가 끝난 뒤)
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+[Install]
+WantedBy=timers.target

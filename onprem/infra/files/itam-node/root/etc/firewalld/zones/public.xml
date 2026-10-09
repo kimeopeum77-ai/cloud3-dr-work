@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- itam-node 서버 방화벽 — 2차 기준(게이트웨이 SSH) + 3차 통신 70(Argo CD 허브 → k3s API 6443)
+     서비스 포트(GLPI · OCS · NetBox)는 Docker 게시 포트 · 점검 웹은 MetalLB 라 적지 않는다. 한 태그에 값 하나 -->
+<zone>
+  <short>Public</short>
+  <rule family="ipv4">
+    <source address="192.168.10.1"/>
+    <service name="ssh"/>
+    <accept/>
+  </rule>
+  <rule family="ipv4">
+    <source address="192.168.20.11"/>
+    <port protocol="tcp" port="6443"/>
+    <accept/>
+  </rule>
+</zone>

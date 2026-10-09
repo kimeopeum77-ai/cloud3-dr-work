@@ -1,0 +1,28 @@
+/* ══════════════════════════════════════════════════════════════
+   3차 프로젝트 계획 문서 — 내용 전용 조판 규칙
+   양식(@page · 표지 · 목차 · 제목 · 서체 · 색)의 단일 출처는 theme/theme.css 다
+   (_theme/COVER.md 3·4절). 이 파일에는 이 문서들의 내용에만 있는 요소의 규칙만 둔다.
+   ══════════════════════════════════════════════════════════════ */
+
+@import url("theme/theme.css");
+
+/* 장 사이 `---` 는 h1 이 이미 쪽을 넘기므로 감춘다 */
+hr{ display:none; }
+
+/* 표 — 구성 요소 이름 · 흐름 번호가 긴 칸에서 줄바꿈이 일어나야 열이 밀리지 않는다 */
+td{ overflow-wrap:break-word; }
+table code{ font-size:7.6pt; overflow-wrap:normal; }
+table[data-k~="k"] td:first-child{ white-space:nowrap; }
+code.nw{ white-space:nowrap; }
+
+/* 제목 · 안내 문장이 쪽 끝에 홀로 남지 않게 뒤 요소와 묶는다 */
+h2 + p, h3 + p{ break-before:avoid; }
+p.keep{ break-after:avoid; }
+.box .t{ line-height:1.5; }
+.cmd{ margin:2.4mm 0 4mm 0; }
+
+/* 10줄 이하의 짧은 표는 쪽 사이에서 나누지 않는다 — 마지막 한두 줄만 다음 쪽에 홀로 남는 것을 막는다 */
+table[data-k~="short"]{ break-inside:avoid; }
+
+/* 해설판 — 원문 위치 표시(제목에서 빼 작게) */
+.src-ref{ display:block; font-size:8pt; color:#6b7280; margin:-1mm 0 2mm 0; }

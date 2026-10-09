@@ -1,0 +1,10 @@
+# 처음 적용(로컬 state)이 끝나면 이 파일 이름을 backend.tf 로 바꾸고 terraform init -migrate-state
+terraform {
+  backend "s3" {
+    bucket       = "nube-it-kr-dr-tfstate"
+    key          = "bootstrap-dr/terraform.tfstate"
+    region       = "ap-northeast-2"
+    encrypt      = true
+    use_lockfile = true
+  }
+}

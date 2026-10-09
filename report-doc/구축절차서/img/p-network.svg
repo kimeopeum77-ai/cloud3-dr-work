@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0a5bbf"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a5a00"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e3aa3"/></marker></defs>
+  <rect x="460" y="10" width="160" height="50" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="540.0" y="39.125" text-anchor="middle" font-size="15" fill="#1d1d1f" font-weight="700">인터넷 게이트웨이</text>
+  <rect x="120" y="75" width="870" height="470" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="136" y="100" text-anchor="start" font-size="16" fill="#1d1d1f" font-weight="700">VPC cld3-vpc  10.30.0.0/16</text>
+  <text x="340" y="125" text-anchor="middle" font-size="15" fill="#6e6e73" font-weight="700">AZ a (ap-northeast-2a)</text>
+  <text x="775" y="125" text-anchor="middle" font-size="15" fill="#6e6e73" font-weight="700">AZ c (ap-northeast-2c)</text>
+  <rect x="10" y="140" width="100" height="115" rx="14" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="60.0" y="183.57500000000002" text-anchor="middle" font-size="17" fill="#9a5a00" font-weight="700">공개</text>
+  <text x="60.0" y="209.82500000000002" text-anchor="middle" font-size="12" fill="#6e6e73">0/0</text>
+  <text x="60.0" y="228.425" text-anchor="middle" font-size="12" fill="#6e6e73">→ 인터넷 GW</text>
+  <rect x="135" y="140" width="410" height="115" rx="14" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="340.0" y="190.825" text-anchor="middle" font-size="18" fill="#9a5a00" font-weight="700">10.30.0.0/24</text>
+  <text x="340.0" y="222.17499999999998" text-anchor="middle" font-size="15" fill="#3a3a3f">ALB · NAT 인스턴스(t3.micro)</text>
+  <rect x="570" y="140" width="410" height="115" rx="14" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="775.0" y="190.825" text-anchor="middle" font-size="18" fill="#9a5a00" font-weight="700">10.30.1.0/24</text>
+  <text x="775.0" y="222.17499999999998" text-anchor="middle" font-size="15" fill="#3a3a3f">ALB</text>
+  <rect x="10" y="275" width="100" height="115" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="60.0" y="318.575" text-anchor="middle" font-size="17" fill="#0a5bbf" font-weight="700">앱</text>
+  <text x="60.0" y="344.825" text-anchor="middle" font-size="12" fill="#6e6e73">0/0</text>
+  <text x="60.0" y="363.425" text-anchor="middle" font-size="12" fill="#6e6e73">→ NAT</text>
+  <rect x="135" y="275" width="410" height="115" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="340.0" y="325.82500000000005" text-anchor="middle" font-size="18" fill="#0a5bbf" font-weight="700">10.30.10.0/24</text>
+  <text x="340.0" y="357.17500000000007" text-anchor="middle" font-size="15" fill="#3a3a3f">웹 파드 · Lambda</text>
+  <rect x="570" y="275" width="410" height="115" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="775.0" y="325.82500000000005" text-anchor="middle" font-size="18" fill="#0a5bbf" font-weight="700">10.30.11.0/24</text>
+  <text x="775.0" y="357.17500000000007" text-anchor="middle" font-size="15" fill="#3a3a3f">웹 파드 · Lambda</text>
+  <rect x="10" y="410" width="100" height="115" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="60.0" y="453.575" text-anchor="middle" font-size="17" fill="#1f7a3d" font-weight="700">데이터</text>
+  <text x="60.0" y="479.825" text-anchor="middle" font-size="12" fill="#6e6e73">VPC 안만</text>
+  <text x="60.0" y="498.425" text-anchor="middle" font-size="12" fill="#6e6e73"></text>
+  <rect x="135" y="410" width="410" height="115" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="340.0" y="460.82500000000005" text-anchor="middle" font-size="18" fill="#1f7a3d" font-weight="700">10.30.20.0/24</text>
+  <text x="340.0" y="492.17500000000007" text-anchor="middle" font-size="15" fill="#3a3a3f">RDS · 엔드포인트 6</text>
+  <rect x="570" y="410" width="410" height="115" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="775.0" y="460.82500000000005" text-anchor="middle" font-size="18" fill="#1f7a3d" font-weight="700">10.30.21.0/24</text>
+  <text x="775.0" y="492.17500000000007" text-anchor="middle" font-size="15" fill="#3a3a3f">RDS 대기 · 엔드포인트(ha_mode)</text>
+  <line x1="540" y1="60" x2="540" y2="136" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="470" y1="278" x2="470" y2="236" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="480" y="250" text-anchor="start" font-size="13" fill="#3a3a3f" font-weight="600">나갈 때 NAT 로</text>
+  <text x="560" y="575" text-anchor="middle" font-size="14" fill="#3a3a3f">DynamoDB 게이트웨이 엔드포인트(무료)는 앱 경로표에 한 줄 · 흐름 로그 /cld3/flow · NACL 없이 보안그룹으로 거른다</text>
+  <text x="560" y="600" text-anchor="middle" font-size="14" fill="#6e6e73">경로표가 층을 가른다 — 데이터 층은 밖으로 가는 길이 아예 없다</text>
+</svg>

@@ -1,0 +1,350 @@
+# 백업 · 감사 계정 — 사람이 관리자로 적용한다(3차 D-6 · B-4 · E-3 · C-8). 무료 플랜 그대로
+# 복구 사이트를 다루는 사람 · GitHub 역할은 이 계정에 권한이 없다(D3)
+
+data "aws_caller_identity" "me" {}
+
+locals {
+  role_prefix  = "bk"
+  human_roles  = { bk-admin = "arn:aws:iam::aws:policy/AdministratorAccess" }
+  dump_bucket  = "nube-it-kr-dr-dump"
+  trail_bucket = "nube-it-kr-dr-trail"
+  me           = data.aws_caller_identity.me.account_id
+}
+
+# ── 덤프 버킷 — Object Lock(기본 보관) · 버전 관리 · 암호화 · 공개 차단 · 수명 주기
+resource "aws_s3_bucket" "dump" {
+  bucket              = local.dump_bucket
+  object_lock_enabled = true
+  lifecycle { prevent_destroy = true }
+}
+
+resource "aws_s3_bucket_versioning" "dump" {
+  bucket = aws_s3_bucket.dump.id
+  versioning_configuration { status = "Enabled" }
+}
+
+# 기본 보관이 없으면 Object Lock 을 켜도 새 객체가 잠기지 않는다(검증 보고서 지적)
+resource "aws_s3_bucket_object_lock_configuration" "dump" {
+  bucket = aws_s3_bucket.dump.id
+  rule {
+    default_retention {
+      mode = var.lock_mode # 시험 중 GOVERNANCE, 최종 시연 COMPLIANCE(3.3)
+      days = var.lock_days
+    }
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "dump" {
+  bucket = aws_s3_bucket.dump.id
+  rule {
+    apply_server_side_encryption_by_default { sse_algorithm = "AES256" } # 덤프는 이미 온프레미스에서 암호화(rclone crypt)
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "dump" {
+  bucket                  = aws_s3_bucket.dump.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "dump" {
+  bucket = aws_s3_bucket.dump.id
+  rule {
+    id     = "dump-35d" # E-3 — 보관 기간(30일) 안에서는 규칙도 지우지 못한다
+    status = "Enabled"
+    filter { prefix = "db/" }
+    expiration { days = 35 }
+    noncurrent_version_expiration { noncurrent_days = 1 }
+  }
+}
+
+# ── 감사 기록 — 두 계정의 CloudTrail 이 여기로
+resource "aws_s3_bucket" "trail" {
+  bucket = local.trail_bucket
+  lifecycle { prevent_destroy = true }
+}
+
+resource "aws_s3_bucket_versioning" "trail" {
+  bucket = aws_s3_bucket.trail.id
+  versioning_configuration { status = "Enabled" }
+}
+
+resource "aws_s3_bucket_public_access_block" "trail" {
+  bucket                  = aws_s3_bucket.trail.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "trail" {
+  bucket = aws_s3_bucket.trail.id
+  rule {
+    id     = "trail-180d"
+    status = "Enabled"
+    filter {}
+    expiration { days = 180 }
+  }
+}
+
+data "aws_iam_policy_document" "trail" {
+  statement {
+    sid       = "AclCheck"
+    actions   = ["s3:GetBucketAcl"]
+    resources = [aws_s3_bucket.trail.arn]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudtrail.amazonaws.com", "delivery.logs.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.me, var.dr_account_id]
+    }
+  }
+  # DR 계정 VPC 흐름 로그(C-8) — flow/ 아래에만
+  statement {
+    sid       = "FlowLogWrite"
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.trail.arn}/flow/AWSLogs/${var.dr_account_id}/*"]
+    principals {
+      type        = "Service"
+      identifiers = ["delivery.logs.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "s3:x-amz-acl"
+      values   = ["bucket-owner-full-control"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [var.dr_account_id]
+    }
+  }
+  statement {
+    sid       = "Write"
+    actions   = ["s3:PutObject"]
+    resources = [for a in [local.me, var.dr_account_id] : "${aws_s3_bucket.trail.arn}/AWSLogs/${a}/*"]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudtrail.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "s3:x-amz-acl"
+      values   = ["bucket-owner-full-control"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.me, var.dr_account_id]
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "trail" {
+  bucket = aws_s3_bucket.trail.id
+  policy = data.aws_iam_policy_document.trail.json
+}
+
+resource "aws_cloudtrail" "backup" {
+  name                          = "backup-account"
+  s3_bucket_name                = aws_s3_bucket.trail.id
+  is_multi_region_trail         = true
+  include_global_service_events = true
+  enable_log_file_validation    = true
+  depends_on                    = [aws_s3_bucket_policy.trail]
+}
+
+# ── Roles Anywhere — 온프레미스 CA(B-3)를 믿고, 인증서 CN 으로 머신을 가린다
+resource "aws_rolesanywhere_trust_anchor" "ca" {
+  name    = "netseg-internal-ca"
+  enabled = true
+  source {
+    source_type = "CERTIFICATE_BUNDLE"
+    source_data { x509_certificate_data = file(var.ca_cert_file) }
+  }
+}
+
+data "aws_iam_policy_document" "ra_trust" {
+  for_each = { dump_put = ["db-b"], restore_read = ["db-a", "db-b"] }
+  statement {
+    actions = ["sts:AssumeRole", "sts:TagSession", "sts:SetSourceIdentity"]
+    principals {
+      type        = "Service"
+      identifiers = ["rolesanywhere.amazonaws.com"]
+    }
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:SourceArn"
+      values   = [aws_rolesanywhere_trust_anchor.ca.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:PrincipalTag/x509Subject/CN"
+      values   = each.value
+    }
+  }
+}
+
+# 덤프 넣기(dump-put) — db/ 아래에 넣기 · 목록만. 지우기 · 덮어쓰기 금지 · 보관 설정 변경 없음
+resource "aws_iam_role" "dump_put" {
+  name               = "dump-put"
+  assume_role_policy = data.aws_iam_policy_document.ra_trust["dump_put"].json
+}
+
+data "aws_iam_policy_document" "dump_put" {
+  statement {
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.dump.arn}/db/*"]
+  }
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.dump.arn]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["db/*", "db/"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "dump_put" {
+  role   = aws_iam_role.dump_put.id
+  policy = data.aws_iam_policy_document.dump_put.json
+}
+
+# 되돌리기 읽기(restore-read) — 평소 없다. 켤 때는 5명 중 3명 승인 뒤 -var restore_read_enabled=true
+resource "aws_iam_role" "restore_read" {
+  count              = var.restore_read_enabled ? 1 : 0
+  name               = "restore-read"
+  assume_role_policy = data.aws_iam_policy_document.ra_trust["restore_read"].json
+}
+
+data "aws_iam_policy_document" "restore_read" {
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.dump.arn}/db/*"]
+  }
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.dump.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "restore_read" {
+  count  = var.restore_read_enabled ? 1 : 0
+  role   = aws_iam_role.restore_read[0].id
+  policy = data.aws_iam_policy_document.restore_read.json
+}
+
+resource "aws_rolesanywhere_profile" "servers" {
+  name             = "onprem-servers"
+  enabled          = true
+  duration_seconds = 3600
+  role_arns        = concat([aws_iam_role.dump_put.arn], aws_iam_role.restore_read[*].arn)
+}
+
+# ── 경보(C-8) — 보관 · 정책 · 기록을 바꾸려는 시도는 메일로
+resource "aws_sns_topic" "alerts" {
+  name = "backup-alerts"
+}
+
+resource "aws_sns_topic_subscription" "mail" {
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
+data "aws_iam_policy_document" "alerts" {
+  statement {
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.alerts.arn]
+    principals {
+      type        = "Service"
+      identifiers = ["events.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_sns_topic_policy" "alerts" {
+  arn    = aws_sns_topic.alerts.arn
+  policy = data.aws_iam_policy_document.alerts.json
+}
+
+resource "aws_cloudwatch_event_rule" "tamper" {
+  name = "backup-tamper"
+  event_pattern = jsonencode({
+    detail-type = ["AWS API Call via CloudTrail"]
+    source      = ["aws.s3", "aws.cloudtrail"]
+    detail = {
+      eventName = [
+        "PutObjectLockConfiguration", "PutBucketPolicy", "DeleteBucketPolicy", "PutBucketVersioning",
+        "PutBucketLifecycle", "PutBucketLifecycleConfiguration", "DeleteBucketLifecycle", "DeleteBucket", "StopLogging", "DeleteTrail", "UpdateTrail",
+      ]
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "tamper" {
+  rule = aws_cloudwatch_event_rule.tamper.name
+  arn  = aws_sns_topic.alerts.arn
+}
+
+# ── 사람 접속(4.2) — 사람마다 IAM 사용자 + MFA. 사용자는 역할을 맡는 것만 할 수 있다
+# 콘솔 비밀번호는 Terraform 이 다루지 않는다 — 관리자가 `aws iam create-login-profile --user-name <이름> --password-reset-required`
+# 로 임시 비밀번호를 주고, 각자 첫 로그인에서 바꾸고 MFA 장치를 단다
+resource "aws_iam_user" "people" {
+  for_each      = toset(var.people)
+  name          = each.value
+  force_destroy = true
+}
+
+resource "aws_iam_group" "people" {
+  name = "${local.role_prefix}-people"
+}
+
+resource "aws_iam_group_membership" "people" {
+  name  = "${local.role_prefix}-people"
+  group = aws_iam_group.people.name
+  users = [for u in aws_iam_user.people : u.name]
+}
+
+resource "aws_iam_group_policy" "people" {
+  group = aws_iam_group.people.name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = "sts:AssumeRole", Resource = [for r in aws_iam_role.human : r.arn] },
+      { Effect = "Allow", Resource = "arn:aws:iam::*:user/$${aws:username}", Action = [
+        "iam:ChangePassword", "iam:GetUser", "iam:CreateAccessKey", "iam:ListAccessKeys", "iam:DeleteAccessKey",
+        "iam:EnableMFADevice", "iam:ListMFADevices", "iam:ResyncMFADevice",
+      ] },
+      { Effect = "Allow", Resource = "arn:aws:iam::*:mfa/*", Action = ["iam:CreateVirtualMFADevice"] },
+    ]
+  })
+}
+
+resource "aws_iam_role" "human" {
+  for_each = local.human_roles
+  name     = each.key
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { AWS = "arn:aws:iam::${local.me}:root" }
+      Condition = { Bool = { "aws:MultiFactorAuthPresent" = "true" } }
+    }]
+  })
+  max_session_duration = 14400
+}
+
+resource "aws_iam_role_policy_attachment" "human" {
+  for_each   = local.human_roles
+  role       = aws_iam_role.human[each.key].name
+  policy_arn = each.value
+}

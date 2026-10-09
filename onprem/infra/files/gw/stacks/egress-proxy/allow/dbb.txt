@@ -1,0 +1,6 @@
+# db-b — DRS 관리 · 설치기, 덤프 넣기, 임시 자격
+drs.ap-northeast-2.amazonaws.com
+aws-elastic-disaster-recovery-ap-northeast-2.s3.ap-northeast-2.amazonaws.com
+nube-it-kr-dr-dump.s3.ap-northeast-2.amazonaws.com
+sts.ap-northeast-2.amazonaws.com
+rolesanywhere.ap-northeast-2.amazonaws.com

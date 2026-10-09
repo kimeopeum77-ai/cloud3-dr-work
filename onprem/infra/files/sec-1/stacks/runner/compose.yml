@@ -1,0 +1,14 @@
+# Gitea Actions 러너 — 2차 그대로 + 3차 빌드 라벨(B-7). config.yaml 의 labels 가 등록값보다 앞선다
+services:
+  runner: {
+    image: "gitea/act_runner:0.2.11",
+    restart: unless-stopped,
+    environment: {
+      GITEA_INSTANCE_URL: "http://192.168.20.13:3000",
+      GITEA_RUNNER_REGISTRATION_TOKEN: "${RUNNER_TOKEN}",
+      GITEA_RUNNER_NAME: "sec-1",
+      GITEA_RUNNER_LABELS: "ci:docker://gw.test.internal:5002/ci-ansible:1",
+      CONFIG_FILE: /config.yaml
+    },
+    volumes: ["./data:/data", "./config.yaml:/config.yaml:ro", "/var/run/docker.sock:/var/run/docker.sock"]
+  }

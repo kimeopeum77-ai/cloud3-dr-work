@@ -1,0 +1,46 @@
+# gw 이미지 캐시 — 2차 그대로(5000 · 5001 · 5002 · 5003) + 3차 ghcr(5004, D-14)
+x-lt: &lt "/etc/localtime:/etc/localtime:ro"
+x-tls: &tls { REGISTRY_HTTP_TLS_CERTIFICATE: /certs/gw.crt,
+  REGISTRY_HTTP_TLS_KEY: /certs/gw.key }
+services: {
+  hub: {
+    image: "registry:2.8.3",
+    environment: { <<: *tls, REGISTRY_PROXY_REMOTEURL: "https://registry-1.docker.io" },
+    volumes: ["hub:/var/lib/registry", "./certs:/certs:ro", *lt],
+    ports: ["192.168.40.15:5000:5000"],
+    restart: unless-stopped
+  },
+  quay: {
+    image: "registry:2.8.3",
+    environment: { <<: *tls, REGISTRY_PROXY_REMOTEURL: "https://quay.io" },
+    volumes: ["quay:/var/lib/registry", "./certs:/certs:ro", *lt],
+    ports: ["192.168.40.15:5001:5000"],
+    restart: unless-stopped
+  },
+  ghcr: {
+    image: "registry:2.8.3",
+    environment: { <<: *tls, REGISTRY_PROXY_REMOTEURL: "https://ghcr.io" },
+    volumes: ["ghcr:/var/lib/registry", "./certs:/certs:ro", *lt],
+    ports: ["192.168.40.15:5004:5000"],
+    restart: unless-stopped
+  },
+  local: {
+    image: "registry:2.8.3",
+    environment: {
+      <<: *tls,
+      REGISTRY_AUTH: htpasswd,
+      REGISTRY_AUTH_HTPASSWD_REALM: local,
+      REGISTRY_AUTH_HTPASSWD_PATH: /auth/htpasswd,
+      REGISTRY_STORAGE_MAINTENANCE_READONLY: '{"enabled": true}'
+    },
+    volumes: ["local:/var/lib/registry", "./certs:/certs:ro", "./auth:/auth:ro", *lt],
+    ports: ["192.168.40.15:5002:5000"],
+    restart: unless-stopped
+  },
+  local-rw: {
+    image: "registry:2.8.3",
+    volumes: ["local:/var/lib/registry", *lt],
+    ports: ["127.0.0.1:5003:5000"],
+    restart: unless-stopped
+  } }
+volumes: { hub: {}, quay: {}, ghcr: {}, local: {} }

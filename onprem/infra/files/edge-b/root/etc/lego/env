@@ -1,0 +1,17 @@
+# edge 공인 인증서(3차 D-5) — lego 5.5.2, DNS-01(Route 53). 비밀 값 없음
+# 인증서는 nginx 가 이미 읽는 /etc/pki 아래 — /etc/pki/lego/certificates/nube.it.kr.crt · .key
+LEGO_PATH=/etc/pki/lego
+LEGO_CERT_NAME=nube.it.kr
+LEGO_EMAIL=admin@nube.it.kr
+LEGO_DOMAINS=*.nube.it.kr,nube.it.kr
+LEGO_DNS=route53
+LEGO_KEY_TYPE=EC256
+LEGO_ACCEPT_TOS=true
+# 분할 DNS 라 내부에서 전파를 볼 수 없다 — Route 53 반영(INSYNC) 뒤 60초 기다린다
+LEGO_DNS_PROPAGATION_WAIT=60s
+AWS_PROFILE=acme-dns
+AWS_SDK_LOAD_CONFIG=1
+AWS_REGION=us-east-1
+AWS_WAIT_FOR_RECORD_SETS_CHANGED=true
+HTTPS_PROXY=http://192.168.40.15:3128
+NO_PROXY=.test.internal,192.168.0.0/16,127.0.0.1

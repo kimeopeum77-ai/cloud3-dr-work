@@ -1,0 +1,24 @@
+# 복구 사이트(EKS) 겹 — 온프레미스 정의(../../keycloak)에 다른 점만 덮는다(3.5)
+# 서비스는 0 개로 들어오고, 재해 때 C-9 가 replicas 를 올려 커밋한다
+resources: [../../keycloak]
+namespace: keycloak
+replicas:
+  - name: keycloak
+    count: 0
+configMapGenerator:
+  - name: keycloak-env
+    behavior: merge
+    literals:
+      - KC_DB_URL=jdbc:mariadb://db-maria.test.internal:3306/keycloak   # 사설 영역 → 복구 DB 서버(A-10)
+      - KC_HOSTNAME=https://keycloak.nube.it.kr
+patches:
+  # MetalLB 주소 대신 ALB 대상 그룹(TargetGroupBinding — site-apps)으로 들어온다
+  - target: { kind: Service, name: keycloak }
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: ClusterIP
+      - op: remove
+        path: /spec/externalTrafficPolicy
+      - op: remove
+        path: /metadata/annotations

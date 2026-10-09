@@ -1,0 +1,12 @@
+- 2차 환경: CentOS Stream 9 서버(SELinux 전부 끔), 라우터 6대 nftables. db-b 는 2026-10-08 Rocky 9.7 로 이전됨(주소 .22 · 서비스 .12 .15 .18 .20 그대로).
+- db-a · db-b: Docker 스택 /opt/stacks/{postgres,mariadb,maxscale,haproxy}. etcd 는 컨테이너가 아니라 프로그램 + systemd(/etc/etcd/etcd.conf.yml, /usr/local/bin/etcd*), 셋째 표 etcd-gw = rt-data 192.168.50.1.
+- Patroni: 컨테이너 이름 postgres, 이미지 postgres-ko-patroni:18(postgres-ko:18 도 있음), 설정 /etc/patroni/patroni.yml(호스트 /opt/stacks/postgres/patroni), scope pg-cluster, 이름 pg-a(.17)/pg-b(.18), data_dir /var/lib/postgresql/18/docker, 볼륨 postgres_data.
+- MariaDB: 컨테이너 mariadb, 이미지 mariadb:10.11.19, 볼륨 mariadb_data, /opt/stacks/mariadb/config/server.cnf(db-b: server_id=2, bind_address=192.168.50.12, gtid_strict_mode=ON, read_only=ON), .env 에 MARIADB_ROOT_PASSWORD, 복제 계정 replica, 주 .16.
+- MaxScale mariadb/maxscale:24.02.9, HAProxy haproxy:2.8.14, keepalived 호스트 패키지(db-a MASTER 110, db-b BACKUP 100), VIP .11(MariaDB) .13(PostgreSQL).
+- 2차 백업 스크립트 db_backup.sh · /backup · /root/.backup.cnf · 타이머는 db-a · db-b 어디에도 없음.
+- 시간 원본 edge 192.168.40.12/.14 에 db-a · db-b 모두 닿지 않음.
+- Docker 저장소 docker-ce.repo 의 $releasever 가 9.7 이면 404 — 9 로 고정해야 함.
+- 관리자 셸은 zsh 인 곳이 있음(2차 문서는 bash 전제).
+- 도메인 nube.it.kr 은 가비아에서 사서 Route 53 으로 NS 위임. lego 5.5.2 는 `lego run` 하나로 발급 · 갱신, `LEGO_CERT_NAME` 으로 파일 이름을 정한다(확인됨).
+- VMware Workstation 에서 NVMe OS 디스크가 BIOS 로 부팅됨(실제 확인). Docker CLI 는 buildx 가 없으면 예전 빌더로 넘어간다(경고) — 파이프라인은 DOCKER_BUILDKIT=0 명시.
+- 관리자 셸이 zsh 이면 가이드 1.4 에 따라 bash 로 붙여 넣는다.

@@ -1,0 +1,9 @@
+[Unit]
+Description=공인 인증서 받기 · 갱신 (3차 D-5, lego)
+After=network-online.target docker.service
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/lego/env
+ExecStart=/usr/local/bin/lego run
+# 받거나 갱신했든 아니든 nginx 가 다시 읽게 한다(하루 한 번 — 끊김 없음)
+ExecStartPost=/usr/bin/docker compose -f /opt/stacks/nginx/compose.yml exec -T nginx nginx -s reload

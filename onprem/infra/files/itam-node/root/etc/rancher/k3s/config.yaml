@@ -1,0 +1,12 @@
+# k3s 설정(3차 C-2) — k3s 가 시작할 때 읽는다
+node-ip: 192.168.10.21
+flannel-iface: ens160
+cluster-cidr: 10.42.0.0/16
+service-cidr: 10.43.0.0/16
+disable:
+  - servicelb   # 로드밸런서는 MetalLB
+  - traefik     # 사용자 HTTPS 는 edge 가 끝낸다
+write-kubeconfig-mode: "0600"
+secrets-encryption: true
+tls-san:
+  - 192.168.10.21

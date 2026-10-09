@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 590" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0a5bbf"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a5a00"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e3aa3"/></marker></defs>
+  <rect x="10" y="200" width="120" height="100" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="70.0" y="244.6" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">인터넷</text>
+  <text x="70.0" y="272.4" text-anchor="middle" font-size="13" fill="#6e6e73">0.0.0.0/0</text>
+  <rect x="170" y="200" width="160" height="100" rx="14" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="250.0" y="243.82500000000002" text-anchor="middle" font-size="17" fill="#9a5a00" font-weight="700">cld3-alb</text>
+  <text x="250.0" y="273.175" text-anchor="middle" font-size="14" fill="#3a3a3f">정문</text>
+  <rect x="380" y="175" width="230" height="150" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="495.0" y="222.4" text-anchor="middle" font-size="18" fill="#0a5bbf" font-weight="700">웹</text>
+  <text x="495.0" y="252.2" text-anchor="middle" font-size="14" fill="#3a3a3f">cld3-app(ECS)</text>
+  <text x="495.0" y="273.9" text-anchor="middle" font-size="14" fill="#3a3a3f">EKS 클러스터 보안그룹</text>
+  <text x="495.0" y="295.59999999999997" text-anchor="middle" font-size="14" fill="#6e6e73">(compute 에 따라)</text>
+  <rect x="700" y="30" width="290" height="115" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="845.0" y="70.475" text-anchor="middle" font-size="17" fill="#6e3aa3" font-weight="700">cld3-vpce</text>
+  <text x="845.0" y="99.82499999999999" text-anchor="middle" font-size="14" fill="#3a3a3f">엔드포인트 6개</text>
+  <text x="845.0" y="121.52499999999999" text-anchor="middle" font-size="14" fill="#6e6e73">STS · 비밀 · KMS · SQS …</text>
+  <rect x="700" y="200" width="290" height="100" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="845.0" y="232.975" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">cld3-nat</text>
+  <text x="845.0" y="262.325" text-anchor="middle" font-size="14" fill="#3a3a3f">NAT 인스턴스 → 인터넷 443</text>
+  <text x="845.0" y="284.025" text-anchor="middle" font-size="14" fill="#6e6e73">나가기만</text>
+  <rect x="380" y="410" width="230" height="100" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="495.0" y="453.825" text-anchor="middle" font-size="17" fill="#1f7a3d" font-weight="700">cld3-db</text>
+  <text x="495.0" y="483.175" text-anchor="middle" font-size="14" fill="#3a3a3f">RDS PostgreSQL</text>
+  <rect x="110" y="410" width="220" height="100" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="220.0" y="453.825" text-anchor="middle" font-size="17" fill="#6e3aa3" font-weight="700">cld3-lambda</text>
+  <text x="220.0" y="483.175" text-anchor="middle" font-size="14" fill="#3a3a3f">수집 · 리포트</text>
+  <line x1="130" y1="250" x2="166" y2="250" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="148.0" y="240" text-anchor="middle" font-size="14" fill="#3a3a3f" font-weight="600">443</text>
+  <line x1="330" y1="250" x2="376" y2="250" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="353.0" y="240" text-anchor="middle" font-size="14" fill="#3a3a3f" font-weight="600">8443</text>
+  <line x1="610" y1="205" x2="696" y2="110" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="640" y="150" text-anchor="middle" font-size="14" fill="#3a3a3f" font-weight="600">443</text>
+  <line x1="610" y1="250" x2="696" y2="250" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="655" y="240" text-anchor="middle" font-size="14" fill="#3a3a3f" font-weight="600">443</text>
+  <line x1="495" y1="325" x2="495" y2="406" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="505" y="370" text-anchor="start" font-size="14" fill="#3a3a3f" font-weight="600">5432</text>
+  <line x1="330" y1="460" x2="376" y2="460" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="353.0" y="450" text-anchor="middle" font-size="14" fill="#3a3a3f" font-weight="600">5432</text>
+  <path d="M300,410 V365 H670 V135 H696" fill="none" stroke="#6e3aa3" stroke-width="2.5" marker-end="url(#p)"/>
+  <text x="682" y="355" text-anchor="start" font-size="14" fill="#6e3aa3" font-weight="600">443</text>
+  <text x="110" y="530" text-anchor="start" font-size="13" fill="#6e6e73">→ DynamoDB(치환표) 443 은 접두사 목록으로</text>
+  <text x="500" y="560" text-anchor="middle" font-size="14" fill="#3a3a3f">받는 쪽의 '들어오기' 와 보내는 쪽의 '나가기' 가 둘 다 열려야 지난다 · 상대를 주소가 아니라 보안그룹 이름으로 가리킨다</text>
+  <text x="500" y="582" text-anchor="middle" font-size="14" fill="#6e6e73">인터넷에 열린 것은 cld3-alb 의 443 하나 — DB 는 웹 · Lambda 에서만, 5432 로만</text>
+</svg>

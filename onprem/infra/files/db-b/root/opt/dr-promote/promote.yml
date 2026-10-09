@@ -1,0 +1,123 @@
+# 승격 플레이북(3차 A-10) — AWS 에 DRS 로 뜬 db-b 에서만. SSM Run Command 가 부른다:
+#   ansible-playbook -i localhost, -c local /opt/dr-promote/promote.yml
+# 사설 영역 ID 는 이름(test.internal)으로 찾는다 — 이 서버의 인스턴스 역할에 route53 읽기 · 바꾸기가 있어야 한다(A-9)
+# 하는 일: 고가용성 장치 멈춤 → PostgreSQL 승격 → MariaDB 복제 끊고 쓰기 열기 → DB 이름을 이 서버로 → 매일 덤프 사본을 AWS 판으로
+# 두 번 돌려도 같은 결과(이미 승격됐으면 건너뛴다)
+- name: 복구 사이트 DB 승격
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: false
+  vars:
+    promote_test: false        # 로컬 시험에서만 true — AWS 확인 · Route 53 을 건너뛴다
+    dr_zone_id: ""             # 비우면 zone_name 으로 찾는다
+    zone_name: test.internal
+    dr_dir: /opt/dr-promote
+    stacks_dir: /opt/stacks
+    names: { pg: db-pg.test.internal, maria: db-maria.test.internal }
+  tasks:
+    - name: AWS 안인지(IMDS) — 온프레미스 db-b 에서 돌리면 2차 고가용성을 깨므로 멈춘다
+      ansible.builtin.uri:
+        url: http://169.254.169.254/latest/api/token
+        method: PUT
+        headers: { X-aws-ec2-metadata-token-ttl-seconds: "300" }
+        return_content: true
+        timeout: 3
+      register: imds
+      when: not promote_test
+
+    - name: 이 서버의 사설 주소
+      ansible.builtin.uri:
+        url: http://169.254.169.254/latest/meta-data/local-ipv4
+        headers: { X-aws-ec2-metadata-token: "{{ imds.content }}" }
+        return_content: true
+      register: myip
+      when: not promote_test
+
+    - name: ① keepalived 멈춤(VIP 다툼 없음)
+      ansible.builtin.systemd: { name: keepalived, state: stopped, enabled: false }
+      failed_when: false
+
+    - name: ① etcd 멈춤 — 2차 db-b 는 etcd 를 systemd 프로그램으로 돌린다(혼자 남은 한 표라 쓸모없다)
+      ansible.builtin.systemd: { name: etcd, state: stopped, enabled: false }
+      failed_when: false
+
+    - name: ① MaxScale · HAProxy · Patroni(postgres) · MariaDB 스택 내리기 — 있는 스택만
+      ansible.builtin.shell: |
+        [ -f {{ stacks_dir }}/{{ item }}/compose.yml ] || { echo 없음; exit 0; }
+        cd {{ stacks_dir }}/{{ item }} && docker compose down 2>&1
+      loop: [maxscale, haproxy, etcd, postgres, mariadb]
+      register: down
+      changed_when: "'Removed' in down.stdout or 'Stopped' in down.stdout"
+
+    - name: ② PostgreSQL 을 Patroni 없이 띄우기
+      ansible.builtin.command: { cmd: "docker compose -p pg-dr -f {{ dr_dir }}/pg.compose.yml up -d" }
+
+    - name: ② 받을 준비 기다리기
+      ansible.builtin.command: docker exec postgres pg_isready -q -h 127.0.0.1
+      register: rdy
+      until: rdy.rc == 0
+      retries: 60
+      delay: 2
+      changed_when: false
+
+    - name: ② 승격(아직 대기라면)
+      ansible.builtin.command: >-
+        docker exec postgres psql -h /var/run/postgresql -Atc
+        "SELECT CASE WHEN pg_is_in_recovery() THEN pg_promote(true, 60)::text ELSE 'already' END"
+      register: pr
+      changed_when: pr.stdout == 'true'
+      failed_when: pr.stdout not in ['true', 'already']
+
+    - name: ② 승격 확인 — pg_is_in_recovery() 가 f
+      ansible.builtin.command: docker exec postgres psql -h /var/run/postgresql -Atc "SELECT pg_is_in_recovery()"
+      register: rec
+      changed_when: false
+      failed_when: rec.stdout != 'f'
+
+    - name: ③ MariaDB 띄우기(듣는 주소 전체 · 쓰기 열림 · 복제 시작 안 함)
+      ansible.builtin.command: { cmd: "docker compose -p maria-dr -f {{ dr_dir }}/maria.compose.yml up -d" }
+
+    - name: ③ 받을 준비 기다리기
+      # mariadb-admin ping 은 인증 실패에도 0 을 돌려준다 — 실제 쿼리로 본다
+      ansible.builtin.shell: docker exec mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "select 1" 2>/dev/null || mariadb -e "select 1"'
+      register: mrdy
+      until: mrdy.rc == 0
+      retries: 60
+      delay: 2
+      changed_when: false
+
+    - name: ③ 복제 끊기 · 쓰기 열기
+      ansible.builtin.shell: >-
+        docker exec mariadb sh -c 'Q="STOP REPLICA; RESET REPLICA ALL; SET GLOBAL read_only = OFF; SELECT @@read_only";
+        mariadb -N -uroot -p"$MARIADB_ROOT_PASSWORD" -e "$Q" 2>/dev/null || mariadb -N -e "$Q"'
+      register: ro
+      failed_when: ro.stdout_lines[-1] | default('') != '0'
+
+    - name: ④ 사설 영역 ID 를 이름으로 찾기
+      ansible.builtin.command: >-
+        aws route53 list-hosted-zones-by-name --dns-name {{ zone_name }}
+        --query "HostedZones[?Name=='{{ zone_name }}.' && Config.PrivateZone].Id" --output text
+      register: zid
+      changed_when: false
+      when: not promote_test and dr_zone_id == ""
+
+    - name: ④ DB 이름을 이 서버로(Route 53 사설 영역, TTL 60)
+      ansible.builtin.command: >-
+        aws route53 change-resource-record-sets --hosted-zone-id {{ dr_zone_id or (zid.stdout | basename) }}
+        --change-batch '{"Changes":[
+        {"Action":"UPSERT","ResourceRecordSet":{"Name":"{{ names.pg }}","Type":"A","TTL":60,"ResourceRecords":[{"Value":"{{ myip.content }}"}]}},
+        {"Action":"UPSERT","ResourceRecordSet":{"Name":"{{ names.maria }}","Type":"A","TTL":60,"ResourceRecords":[{"Value":"{{ myip.content }}"}]}}]}'
+      when: not promote_test
+
+    - name: ⑤ 매일 덤프 사본 — nfs-srv · gw 프록시가 없는 AWS 판으로 바꾸기(2차 3시간 덤프 db-backup.timer 는 그대로 돈다)
+      ansible.builtin.systemd: { name: "{{ item.n }}", state: "{{ item.s }}", enabled: "{{ item.e }}", daemon_reload: true }
+      loop:
+        - { n: db-dump-dr.timer, s: stopped, e: false }
+        - { n: mnt-dbdump.mount, s: stopped, e: false }
+        - { n: db-dump-aws.timer, s: started, e: true }
+      when: not promote_test
+
+    - name: 결과
+      ansible.builtin.debug:
+        msg: "PostgreSQL 승격 {{ 'ok' if rec.stdout == 'f' }} · MariaDB read_only={{ ro.stdout_lines[-1] }} · DB 이름 → {{ myip.content | default('시험') }}"

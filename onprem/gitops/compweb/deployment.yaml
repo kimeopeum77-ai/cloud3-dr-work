@@ -1,0 +1,33 @@
+# 점검 웹 — 2차 compose 와 같은 이미지 · 사용자(989:986) · 읽기 전용 · CA 묶음 · 백업 폴더
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: compweb, labels: { app: compweb }, annotations: { argocd.argoproj.io/sync-wave: "2" } }   # 마이그레이션 Job(웨이브 1) 뒤
+spec:
+  replicas: 2
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: compweb } }
+  template:
+    metadata: { labels: { app: compweb } }
+    spec:
+      hostAliases: [{ ip: 192.168.20.12, hostnames: [wazuh.manager] }]
+      securityContext: { runAsUser: 989, runAsGroup: 986, runAsNonRoot: true, fsGroup: 986 }
+      volumes:
+        - { name: ca, hostPath: { path: /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem, type: File } }
+        - { name: backup, hostPath: { path: /var/lib/docker-data/compweb-backup, type: Directory } }
+        - { name: tmp, emptyDir: {} }
+      containers:
+        - name: compweb
+          image: compweb
+          envFrom:
+            - configMapRef: { name: compweb-env }
+            - secretRef: { name: compweb-secret }
+          volumeMounts:
+            - { name: ca, mountPath: /etc/pki/tls/certs/ca-bundle.crt, readOnly: true }
+            - { name: backup, mountPath: /mnt/backup/compweb }
+            - { name: tmp, mountPath: /tmp }
+          securityContext: { readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          ports: [{ name: http, containerPort: 4180 }]
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 5, failureThreshold: 2 }
+          livenessProbe:  { httpGet: { path: /health, port: http }, initialDelaySeconds: 20, periodSeconds: 10 }
+          resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }
+          lifecycle: { preStop: { exec: { command: ["sleep", "5"] } } }

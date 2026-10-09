@@ -1,0 +1,48 @@
+# dr/terraform — 3차 재해 복구의 AWS 쪽
+
+구축 가이드(CLD-BUILD-DR) AWS 카드가 가리키는 Terraform 이다. 공식 공급자(aws 6.68 · helm 3.3 · kubernetes 3.3)와 공개 모듈(terraform-aws-modules/vpc 6.7.3 · eks 21.29.0)만 쓴다. 계정 번호는 코드에 없다 — 프로필이 계정을 정하고, 다른 계정 번호가 필요한 곳은 tfvars 로 준다.
+
+## 루트 다섯 — 순서대로
+
+| 순서 | 루트 | 계정 | 누가 · 언제 | 만드는 것 | 카드 |
+|---|---|---|---|---|---|
+| 1 | `bootstrap-dr` | DR 전용 | 사람(관리자) · 한 번 | state 버킷 · GitHub OIDC 역할(plan · apply · 이미지 빌드) · 예산 경보 · 사람 사용자 + 역할(`dr-admin` · `dr-read`) | B-2 · D-3 · C-7 · 4.2 |
+| 2 | `backup` | 백업 · 감사 | 사람(관리자) · 한 번 | 덤프 버킷(Object Lock 기본 30일 · 35일 수명 주기) · 감사 버킷 · CloudTrail · Roles Anywhere(`dump-put` · `restore-read`) · 변경 시도 경보 · 사람 사용자 + `bk-admin` | D-6 · E-3 · B-4 · C-8 |
+| 3 | `dr-base` | DR 전용 | 사람(관리자) · 늘 켜 둠 | KMS 키 · DRS 복제 설정(스테이징 VPC · 1500 보안 그룹 · 시점 정책) · ECR · 공개 영역 · Roles Anywhere(`drs-agent-install` · `ecr-push` · `acme-dns` · `grafana-read`) · 복구 사이트용 역할 · GuardDuty · CloudTrail · 경보 | B-9 · D-7 · B-4 · D-5 · C-6 · C-8 |
+| 4 | `site` | DR 전용 | GitHub Actions(`gh-dr-apply`) · 재해 · 훈련 때 세우고 그날 지움 | 복구 VPC · (침해 모드) 클린룸 VPC · EKS Auto Mode · ALB · 대상 그룹 · (조건부) WAF · 사설 영역 · (전환 때) 공개 이름 | D-8 · C-4 · D-9 · D-11 |
+| 5 | `site-apps` | DR 전용 | GitHub Actions · site 다음 | Kyverno · Argo CD(온프레미스와 같은 차트 · 값) · DR 앱 다섯 · TargetGroupBinding · Kyverno 의 ECR 읽기(Pod Identity) | C-5 |
+
+GitHub 역할에는 IAM 쓰기가 없다 — 복구 사이트가 쓰는 역할은 3 이 미리 만들고, 4 · 5 는 이름으로 찾아 넘겨 쓰기만 한다(`iam:PassRole`). 원리 설명은 가이드 3.13.
+
+골든 이미지(AMI)는 Terraform 이 아니라 Packer 로 굽는다 — `../packer/`(C-7).
+
+## 처음 한 번(관리자 PC)
+
+```bash
+mkdir -p ~/dr-tfvars
+for r in bootstrap-dr backup dr-base site; do cp $r/example.tfvars ~/dr-tfvars/${r%-dr}.tfvars; done   # 값을 채운다(저장소 밖)
+cd bootstrap-dr
+terraform init && terraform apply -var-file ~/dr-tfvars/bootstrap.tfvars
+mv backend.tf.after backend.tf && terraform init -migrate-state -backend-config="profile=dr"   # state 를 방금 만든 버킷으로
+cd ../backup  && terraform init -backend-config="profile=dr" && terraform apply -var-file ~/dr-tfvars/backup.tfvars
+cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply -var-file ~/dr-tfvars/dr-base.tfvars
+```
+
+`backup` 의 state 도 DR 전용 계정 버킷에 둔다(백엔드 프로필 `dr`, 공급자 프로필 `bk`). `backup` 을 `dr-base` 보다 먼저 — DR 계정의 CloudTrail 이 감사 버킷에 쓰려면 그 버킷 정책이 먼저 있어야 한다.
+
+## 복구 사이트(GitHub Actions)
+
+`.github/workflows/site.yml` — PR 에서는 plan, main 에 합쳐지면 site → site-apps 를 apply, 수동 실행은 입력 `action` 으로 `apply`(기본 — 변수만 바꾼 전환 · WAF) 또는 `destroy`(site-apps → site 순서로 지운다). main 합치기는 저장소 보호 규칙으로 **승인 3명**(5명 중 3명). 저장소 변수: `PLAN_ROLE_ARN` · `APPLY_ROLE_ARN`(bootstrap 출력), `ADMIN_CIDRS` · `ALLOWED_CIDRS`(JSON 목록), `DNS_SWITCHED` · `WAF_ENABLED` · `CLEANROOM_ENABLED`.
+
+## 확인한 것(2026-10-08, AWS 에는 적용하지 않음)
+
+| 무엇 | 결과 |
+|---|---|
+| `terraform validate` · `fmt` | 다섯 루트 통과 |
+| `terraform test`(가짜 공급자로 plan) | bootstrap 1 · backup 2(평소 · 되돌리기 켬) · dr-base 1 · site 2(평소 · 재해) · site-apps 1 — 모두 통과 |
+| 복구 사이트 겹(gitops `dr/`) | kustomize 빌드 — 서비스 ClusterIP · 0 개, CA 묶음 ConfigMap, 수집 CronJob 멈춤 |
+| Kyverno 정책 `credentials.providers: [amazon]` | Kyverno 3.9.1 CRD 스키마에 있음 |
+
+## 시험하지 못한 것
+
+실제 AWS 적용 전부 — 특히 DRS 복제 설정(서비스 초기화 뒤), Roles Anywhere 의 CN 조건, EKS Auto Mode 의 TargetGroupBinding, Kyverno 의 ECR 서명 읽기(Pod Identity), 계정 사이 CloudTrail 쓰기.

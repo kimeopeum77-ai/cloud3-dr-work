@@ -1,0 +1,11 @@
+# 복구 사이트 전용(3차 A-10) — 같은 데이터 볼륨 · 같은 server.cnf, 듣는 주소와 읽기 전용만 명령 줄로 덮는다
+# 컨테이너 이름은 2차와 같은 mariadb — 2차 db_backup.sh(docker exec mariadb mariadb-dump)가 그대로 돈다
+services: { mariadb: {
+  image: "mariadb:10.11.19",
+  container_name: mariadb, network_mode: host,
+  env_file: /opt/stacks/mariadb/.env,
+  environment: { TZ: Asia/Seoul },
+  command: [ "--bind-address=0.0.0.0", "--read-only=OFF", "--skip-slave-start" ],
+  volumes: [ "/opt/stacks/mariadb/config/server.cnf:/etc/mysql/conf.d/server.cnf:ro", "mariadb_data:/var/lib/mysql" ],
+  restart: unless-stopped, mem_limit: 1200m } }
+volumes: { mariadb_data: { external: true } }

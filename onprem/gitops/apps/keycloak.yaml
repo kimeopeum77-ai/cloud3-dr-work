@@ -1,0 +1,17 @@
+# sec-1 클러스터(허브 자신)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: keycloak
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "1" }   # 정책(0)이 앱(1)보다 먼저
+spec:
+  project: default
+  source:
+    repoURL: http://192.168.20.13:3000/netseg/gitops.git
+    targetRevision: main
+    path: keycloak
+  destination: { server: https://kubernetes.default.svc, namespace: keycloak }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]

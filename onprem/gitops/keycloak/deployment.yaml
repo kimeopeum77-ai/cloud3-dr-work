@@ -1,0 +1,30 @@
+# Keycloak 25.0.2(2차와 같은 판) — 2개를 두고 하나씩 바꿔 판을 올려도 로그인이 멈추지 않는다(ISMS-P 2.9.2)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: keycloak, labels: { app: keycloak } }
+spec:
+  replicas: 2
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: keycloak } }
+  template:
+    metadata: { labels: { app: keycloak } }
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:25.0.2
+          args: [start]
+          envFrom:
+            - configMapRef: { name: keycloak-env }
+            - secretRef: { name: keycloak-db }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: mgmt, containerPort: 9000 }
+            - { name: jgroups, containerPort: 7800 }
+          startupProbe:   { httpGet: { path: /health/started, port: mgmt }, periodSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /health/ready, port: mgmt }, periodSeconds: 5, failureThreshold: 3 }
+          livenessProbe:  { httpGet: { path: /health/live, port: mgmt }, periodSeconds: 10, failureThreshold: 3 }
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 1Gi }
+          lifecycle: { preStop: { exec: { command: ["sleep", "10"] } } }

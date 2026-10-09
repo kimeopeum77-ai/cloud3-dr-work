@@ -1,0 +1,11 @@
+[Unit]
+Description=k3s 파드 출발지를 서비스 주소로(3차 C-2)
+After=network-online.target firewalld.service
+Before=k3s.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables/k3s-snat.nft
+ExecStop=/usr/sbin/nft delete table ip k3s_snat
+[Install]
+WantedBy=multi-user.target

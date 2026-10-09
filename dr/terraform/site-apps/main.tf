@@ -1,0 +1,136 @@
+# 복구 클러스터 위의 것(3차 C-5) — site 다음에 적용한다
+# Kyverno 를 먼저(서명 없는 이미지는 실패 시 거부) → Argo CD(온프레미스와 같은 차트 · 같은 판 · 같은 값) → 뿌리 앱
+# 서비스는 replicas 0 으로 들어오고, 비밀 값 앱은 자동 동기화가 없다(재해 선언 때 B-13 이 켠다)
+
+resource "helm_release" "kyverno" {
+  name             = "kyverno"
+  repository       = "https://kyverno.github.io/kyverno"
+  chart            = "kyverno"
+  version          = "3.9.1"
+  namespace        = "kyverno"
+  create_namespace = true
+  wait             = true
+  values = [yamlencode({
+    global              = { image = { registry = "ghcr.io" } }
+    test                = { image = { registry = "ghcr.io" } }
+    webhooksCleanup     = { enabled = false }
+    admissionController = { replicas = 1 }
+    features            = { forceFailurePolicyIgnore = { enabled = false } } # 실패 시 거부(Fail)
+  })]
+  depends_on = [aws_eks_pod_identity_association.kyverno] # 파드가 뜰 때 자격이 주입되도록 연결을 먼저
+}
+
+resource "helm_release" "argocd" {
+  name             = "argocd"
+  repository       = "https://argoproj.github.io/argo-helm"
+  chart            = "argo-cd"
+  version          = "10.10.0"
+  namespace        = "argocd"
+  create_namespace = true
+  wait             = true
+  depends_on       = [helm_release.kyverno]
+  # 온프레미스 허브(sec-1 의 argocd.yaml)와 같은 값 — url 만 다르다
+  values = [yamlencode({
+    dex   = { enabled = false }
+    redis = { image = { repository = "docker.io/library/redis" } }
+    configs = {
+      cm     = { "kustomize.buildOptions" = "--enable-alpha-plugins --enable-exec", url = "https://argocd-dr.nube.it.kr" }
+      params = { "server.insecure" = true }
+    }
+    repoServer = {
+      env = [
+        { name = "XDG_CONFIG_HOME", value = "/.config" },
+        { name = "SOPS_AGE_KEY_FILE", value = "/.config/sops/age/keys.txt" },
+      ]
+      volumes = [
+        { name = "custom-tools", emptyDir = {} },
+        { name = "sops-age", secret = { secretName = "sops-age", optional = true } }, # 키는 재해 선언 때(B-13)
+      ]
+      initContainers = [{
+        name         = "install-ksops"
+        image        = "docker.io/viaductoss/ksops:v4.5.1"
+        command      = ["/bin/sh", "-c"]
+        args         = ["cp ksops kustomize /custom-tools/"]
+        volumeMounts = [{ mountPath = "/custom-tools", name = "custom-tools" }]
+      }]
+      volumeMounts = [
+        { mountPath = "/usr/local/bin/kustomize", name = "custom-tools", subPath = "kustomize" },
+        { mountPath = "/usr/local/bin/ksops", name = "custom-tools", subPath = "ksops" },
+        { mountPath = "/.config/sops/age", name = "sops-age" },
+      ]
+    }
+  })]
+}
+
+# DR 앱 — Argo CD 공식 argocd-apps 차트로 만든다. 이미지 주소(ECR, 계정 번호)를 git 에 두지 않으려고 여기서 바꾼다
+data "aws_caller_identity" "me" {}
+
+locals {
+  ecr  = "${data.aws_caller_identity.me.account_id}.dkr.ecr.${var.region}.amazonaws.com"
+  auto = { automated = { prune = true, selfHeal = true }, syncOptions = ["CreateNamespace=true"] }
+  apps = {
+    policies-dr = { path = "policies", ns = "kyverno", wave = "0", sync = local.auto }
+    keycloak-dr = { path = "dr/keycloak", ns = "keycloak", wave = "1", sync = local.auto }
+    compweb-dr  = { path = "dr/compweb", ns = "compweb", wave = "1", sync = local.auto, images = ["compweb=${local.ecr}/compweb"] }
+    # 비밀 값 — 자동 동기화 없음. 재해 선언 때 SOPS 키를 넣고(B-13) 손으로 동기화한다
+    keycloak-secrets-dr = { path = "keycloak-secrets", ns = "keycloak", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
+    compweb-secrets-dr  = { path = "compweb-secrets", ns = "compweb", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
+  }
+}
+
+resource "helm_release" "apps" {
+  name       = "argocd-apps"
+  repository = "https://argoproj.github.io/argo-helm"
+  chart      = "argocd-apps"
+  version    = "2.0.6"
+  namespace  = "argocd"
+  depends_on = [helm_release.argocd]
+  values = [yamlencode({
+    applications = { for k, a in local.apps : k => {
+      namespace   = "argocd"
+      project     = "default"
+      annotations = { "argocd.argoproj.io/sync-wave" = a.wave }
+      source = merge({ repoURL = var.gitops_repo_url, targetRevision = "main", path = a.path },
+      try({ kustomize = { images = a.images } }, {}))
+      destination = { server = "https://kubernetes.default.svc", namespace = a.ns }
+      syncPolicy  = a.sync
+    } }
+  })]
+}
+
+# Kyverno 가 ECR 에서 서명을 읽는다 — EKS Pod Identity(역할은 dr-base)
+data "aws_iam_role" "kyverno" { name = "dr-kyverno-ecr-read" }
+
+resource "aws_eks_pod_identity_association" "kyverno" {
+  cluster_name    = "nube-dr"
+  namespace       = "kyverno"
+  service_account = "kyverno-admission-controller"
+  role_arn        = data.aws_iam_role.kyverno.arn
+}
+
+# ── ALB 대상 그룹 ↔ 서비스(TargetGroupBinding) — 대상 그룹은 site 가 만든 것을 이름으로 찾는다(ARN 을 git 에 두지 않는다)
+data "aws_lb_target_group" "app" {
+  for_each = var.bindings
+  name     = "dr-${each.key}"
+}
+
+resource "kubernetes_namespace_v1" "app" {
+  for_each = toset([for b in var.bindings : b.namespace])
+  metadata { name = each.value }
+  lifecycle { ignore_changes = [metadata[0].labels, metadata[0].annotations] }
+}
+
+resource "kubernetes_manifest" "tgb" {
+  for_each = var.bindings
+  manifest = {
+    apiVersion = "eks.amazonaws.com/v1"
+    kind       = "TargetGroupBinding"
+    metadata   = { name = each.key, namespace = each.value.namespace }
+    spec = {
+      targetGroupARN = data.aws_lb_target_group.app[each.key].arn
+      targetType     = "ip"
+      serviceRef     = { name = each.value.service, port = each.value.port }
+    }
+  }
+  depends_on = [kubernetes_namespace_v1.app]
+}

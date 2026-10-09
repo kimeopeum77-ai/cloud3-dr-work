@@ -1,0 +1,11 @@
+[Unit]
+Description=nfs-srv 덤프 사본 자리 (3차 A-7 · E-3, 통신 73) — rclone 이 암호문만 쓴다
+After=network-online.target
+Wants=network-online.target
+[Mount]
+What=192.168.60.11:/srv/nfs/db-dump
+Where=/mnt/dbdump
+Type=nfs4
+Options=rw,hard,noexec,nosuid,nodev,_netdev
+[Install]
+WantedBy=multi-user.target

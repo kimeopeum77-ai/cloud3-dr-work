@@ -1,0 +1,3 @@
+# routers/rt-dmz.nft(로컬 파일)의 nat postrouting 체인에 더할 줄(3차 D-2 ⑥)
+# 기존 'oifname $IF_BB ip saddr 192.168.40.15 masquerade' 바로 아래에
+    oifname $IF_BB ip saddr { 192.168.50.22, 192.168.50.23 } tcp dport 1500 masquerade   # .23 = DRS 시험 VM(A-2 뒤 지움)

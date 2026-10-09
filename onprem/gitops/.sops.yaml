@@ -1,0 +1,5 @@
+# SOPS — *.enc.yaml 의 data · stringData 만 암호화. 받는 키는 age 공개 키(B-10 이 정한 SOPS 키)
+creation_rules:
+  - path_regex: .*\.enc\.yaml$
+    encrypted_regex: ^(data|stringData)$
+    age: AGE_PUBLIC_KEY_SOPS

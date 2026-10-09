@@ -1,0 +1,57 @@
+# 복구 사이트(site · site-apps) — PR 에서는 plan, main 에 합쳐지면 apply. 합치기는 5명 중 3명 승인(저장소 보호 규칙)
+# 지우기는 수동 실행(destroy) — 그날 반드시(D-12)
+name: dr-site
+on:
+  pull_request:
+    paths: ["site/**", "site-apps/**"]
+  push:
+    branches: [main]
+    paths: ["site/**", "site-apps/**"]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "apply 또는 destroy"
+        required: true
+        default: apply
+permissions:
+  id-token: write
+  contents: read
+env:
+  AWS_REGION: ap-northeast-2
+  TF_VAR_admin_cidrs: ${{ vars.ADMIN_CIDRS }}
+  TF_VAR_allowed_cidrs: ${{ vars.ALLOWED_CIDRS }}
+  TF_VAR_eks_admin_principal_arns: ${{ vars.EKS_ADMIN_ARNS }}
+  TF_VAR_dns_switched: ${{ vars.DNS_SWITCHED || 'false' }}
+  TF_VAR_waf_enabled: ${{ vars.WAF_ENABLED || 'false' }}
+  TF_VAR_cleanroom_enabled: ${{ vars.CLEANROOM_ENABLED || 'false' }}
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.16.4 }
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ github.event_name == 'pull_request' && vars.PLAN_ROLE_ARN || vars.APPLY_ROLE_ARN }}
+          aws-region: ap-northeast-2
+      - name: site-apps 먼저 지우기(클러스터가 있을 때)
+        if: inputs.action == 'destroy'
+        working-directory: site-apps
+        run: |
+          terraform init -input=false
+          if aws eks describe-cluster --name nube-dr >/dev/null 2>&1; then terraform destroy -input=false -auto-approve; fi
+      - name: site
+        working-directory: site
+        run: |
+          terraform init -input=false
+          if [ "${{ github.event_name }}" = pull_request ]; then terraform plan -input=false -lock=false
+          elif [ "${{ inputs.action }}" = destroy ]; then terraform destroy -input=false -auto-approve
+          else terraform apply -input=false -auto-approve; fi
+      - name: site-apps
+        if: github.event_name != 'pull_request' && inputs.action != 'destroy'
+        working-directory: site-apps
+        run: |
+          aws eks wait cluster-active --name nube-dr
+          terraform init -input=false
+          terraform apply -input=false -auto-approve

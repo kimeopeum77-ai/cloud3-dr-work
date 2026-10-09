@@ -1,0 +1,384 @@
+# DR 전용 계정 — 늘 있는 것. 사람이 관리자로 적용한다(3차 B-4 · B-9 · D-7 · C-6 · C-8 · D-9)
+# 복구 사이트(site)가 쓸 IAM 역할도 여기서 만든다 — GitHub 역할에는 IAM 쓰기가 없다(D-3)
+
+data "aws_caller_identity" "me" {}
+data "aws_region" "here" {}
+
+locals {
+  me     = data.aws_caller_identity.me.account_id
+  region = data.aws_region.here.region
+}
+
+# ── KMS 키(B-9) — DRS 복제 디스크용. 삭제 예약 · 비활성은 키 관리 역할만
+resource "aws_iam_role" "kms_admin" {
+  name = "kms-key-admin"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { AWS = "arn:aws:iam::${local.me}:root" }
+      Condition = { Bool = { "aws:MultiFactorAuthPresent" = "true" } }
+    }]
+  })
+}
+
+data "aws_iam_policy_document" "kms" {
+  statement {
+    sid       = "AccountAdminExceptDestroy"
+    actions   = ["kms:*"]
+    resources = ["*"]
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${local.me}:root"]
+    }
+  }
+  statement {
+    sid       = "OnlyKeyAdminMayDestroy"
+    effect    = "Deny"
+    actions   = ["kms:ScheduleKeyDeletion", "kms:DisableKey"]
+    resources = ["*"]
+    principals {
+      type        = "AWS"
+      identifiers = ["*"]
+    }
+    condition {
+      test     = "ArnNotEquals"
+      variable = "aws:PrincipalArn"
+      values   = [aws_iam_role.kms_admin.arn]
+    }
+  }
+  statement {
+    sid       = "DrsViaEc2"
+    actions   = ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:DescribeKey", "kms:CreateGrant"]
+    resources = ["*"]
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${local.me}:role/aws-service-role/drs.amazonaws.com/AWSServiceRoleForElasticDisasterRecovery"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["ec2.${local.region}.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_kms_key" "drs" {
+  description             = "DRS 복제 디스크(3차 B-9)"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy                  = data.aws_iam_policy_document.kms.json
+  lifecycle { prevent_destroy = true }
+}
+
+resource "aws_kms_alias" "drs" {
+  name          = "alias/drs-replication"
+  target_key_id = aws_kms_key.drs.key_id
+}
+
+# ── DRS 복제 자리(D-7) — 복구 사이트가 없을 때(콜드)도 복제는 계속되므로 작은 상시 VPC 에 둔다
+module "staging_vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "6.7.3"
+
+  name                    = "dr-staging"
+  cidr                    = "10.79.0.0/24"
+  azs                     = ["${local.region}a"]
+  public_subnets          = ["10.79.0.0/25"]
+  map_public_ip_on_launch = true
+  enable_nat_gateway      = false
+}
+
+resource "aws_security_group" "replication" {
+  name        = "drs-replication"
+  description = "DRS replication servers - TCP 1500 from on-prem egress only"
+  vpc_id      = module.staging_vpc.vpc_id
+
+  ingress {
+    description = "DRS replication (on-prem egress public IP)"
+    from_port   = 1500
+    to_port     = 1500
+    protocol    = "tcp"
+    cidr_blocks = var.onprem_egress_cidrs
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_drs_replication_configuration_template" "this" {
+  associate_default_security_group        = false
+  bandwidth_throttling                    = 0
+  create_public_ip                        = true
+  data_plane_routing                      = "PUBLIC_IP"
+  default_large_staging_disk_type         = "GP3"
+  ebs_encryption                          = "CUSTOM"
+  ebs_encryption_key_arn                  = aws_kms_key.drs.arn
+  replication_server_instance_type        = "t3.small"
+  replication_servers_security_groups_ids = [aws_security_group.replication.id]
+  staging_area_subnet_id                  = module.staging_vpc.public_subnets[0]
+  use_dedicated_replication_server        = false
+  staging_area_tags                       = { Project = "cld3-dr" }
+
+  # 시점 스냅숏(3.2) — 10분마다 1시간, 매시 24시간, 매일 7일
+  pit_policy {
+    enabled            = true
+    interval           = 10
+    retention_duration = 60
+    units              = "MINUTE"
+    rule_id            = 1
+  }
+  pit_policy {
+    enabled            = true
+    interval           = 1
+    retention_duration = 24
+    units              = "HOUR"
+    rule_id            = 2
+  }
+  pit_policy {
+    enabled            = true
+    interval           = 1
+    retention_duration = 7
+    units              = "DAY"
+    rule_id            = 3
+  }
+}
+
+# ── ECR(B-7) — 자체 이미지만. 태그 덮어쓰기 금지
+resource "aws_ecr_repository" "compweb" {
+  name                 = "compweb"
+  image_tag_mutability = "IMMUTABLE"
+  image_scanning_configuration { scan_on_push = true }
+}
+
+resource "aws_ecr_lifecycle_policy" "compweb" {
+  repository = aws_ecr_repository.compweb.name
+  policy = jsonencode({ rules = [{
+    rulePriority = 1, description = "keep last 20"
+    selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 20 }
+    action       = { type = "expire" }
+  }] })
+}
+
+# ── 공개 영역(D-5 · D-9) — 도메인 등록처의 NS 를 이 영역의 NS 네 개로 위임한다(출력 name_servers)
+resource "aws_route53_zone" "public" {
+  name = "nube.it.kr"
+  lifecycle { prevent_destroy = true }
+}
+
+# ── Roles Anywhere(B-4) — 온프레미스 CA 를 믿고, 인증서 CN 으로 머신을 가린다
+resource "aws_rolesanywhere_trust_anchor" "ca" {
+  name    = "netseg-internal-ca"
+  enabled = true
+  source {
+    source_type = "CERTIFICATE_BUNDLE"
+    source_data { x509_certificate_data = file(var.ca_cert_file) }
+  }
+}
+
+locals {
+  ra_roles = {
+    drs-agent-install = { cn = ["db-b"], managed = ["arn:aws:iam::aws:policy/AWSElasticDisasterRecoveryAgentInstallationPolicy"] }
+    ecr-push          = { cn = ["sec-1-runner"], managed = [] }
+    acme-dns          = { cn = ["edge-a", "edge-b"], managed = [] }
+    grafana-read      = { cn = ["ops-1"], managed = ["arn:aws:iam::aws:policy/CloudWatchReadOnlyAccess"] }
+  }
+}
+
+resource "aws_iam_role" "ra" {
+  for_each = local.ra_roles
+  name     = each.key
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = ["sts:AssumeRole", "sts:TagSession", "sts:SetSourceIdentity"]
+      Principal = { Service = "rolesanywhere.amazonaws.com" }
+      Condition = {
+        ArnEquals    = { "aws:SourceArn" = aws_rolesanywhere_trust_anchor.ca.arn }
+        StringEquals = { "aws:PrincipalTag/x509Subject/CN" = each.value.cn }
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ra" {
+  for_each   = { for p in flatten([for r, v in local.ra_roles : [for m in v.managed : { r = r, m = m }]]) : "${p.r}|${p.m}" => p }
+  role       = aws_iam_role.ra[each.value.r].name
+  policy_arn = each.value.m
+}
+
+resource "aws_iam_role_policy" "ecr_push" {
+  role = aws_iam_role.ra["ecr-push"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = "ecr:GetAuthorizationToken", Resource = "*" },
+      { Effect = "Allow", Resource = aws_ecr_repository.compweb.arn, Action = [
+        "ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart",
+        "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer",
+      ] },
+    ]
+  })
+}
+
+# lego(DNS-01) — _acme-challenge TXT 만 바꿀 수 있다. 새어도 전환 레코드는 못 바꾼다(D-5)
+resource "aws_iam_role_policy" "acme_dns" {
+  role = aws_iam_role.ra["acme-dns"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = ["route53:ListHostedZonesByName", "route53:ListHostedZones", "route53:GetChange"], Resource = "*" },
+      { Effect = "Allow", Action = "route53:ListResourceRecordSets", Resource = aws_route53_zone.public.arn },
+      { Effect = "Allow", Action = "route53:ChangeResourceRecordSets", Resource = aws_route53_zone.public.arn,
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["_acme-challenge.nube.it.kr"]
+            "route53:ChangeResourceRecordSetsRecordTypes"           = ["TXT"]
+          }
+      } },
+    ]
+  })
+}
+
+resource "aws_rolesanywhere_profile" "servers" {
+  name             = "onprem-servers"
+  enabled          = true
+  duration_seconds = 3600
+  role_arns        = [for r in aws_iam_role.ra : r.arn]
+}
+
+# ── 복구 사이트가 쓸 역할(site 가 넘겨받아 쓴다)
+resource "aws_iam_role" "eks_cluster" {
+  name = "dr-eks-cluster"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = ["sts:AssumeRole", "sts:TagSession"], Principal = { Service = "eks.amazonaws.com" } }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "eks_cluster" {
+  for_each   = toset(["AmazonEKSClusterPolicy", "AmazonEKSComputePolicy", "AmazonEKSBlockStoragePolicy", "AmazonEKSLoadBalancingPolicy", "AmazonEKSNetworkingPolicy"])
+  role       = aws_iam_role.eks_cluster.name
+  policy_arn = "arn:aws:iam::aws:policy/${each.key}"
+}
+
+resource "aws_iam_role" "eks_node" {
+  name = "dr-eks-auto-node"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "ec2.amazonaws.com" } }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "eks_node" {
+  for_each   = toset(["AmazonEKSWorkerNodeMinimalPolicy", "AmazonEC2ContainerRegistryPullOnly"])
+  role       = aws_iam_role.eks_node.name
+  policy_arn = "arn:aws:iam::aws:policy/${each.key}"
+}
+
+# Kyverno(복구 클러스터)가 ECR 에서 서명을 읽는다 — EKS Pod Identity(site-apps 가 연결)
+resource "aws_iam_role" "kyverno_ecr" {
+  name = "dr-kyverno-ecr-read"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = ["sts:AssumeRole", "sts:TagSession"], Principal = { Service = "pods.eks.amazonaws.com" } }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "kyverno_ecr" {
+  role       = aws_iam_role.kyverno_ecr.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+}
+
+# 복구 DB 서버(DRS 로 뜬 db-b) — SSM 접속 + 사설 영역의 DB 이름 두 개만 바꿀 수 있다(A-10)
+resource "aws_iam_role" "recovered_db" {
+  name = "dr-recovered-db"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "ec2.amazonaws.com" } }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "recovered_db_ssm" {
+  role       = aws_iam_role.recovered_db.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_role_policy" "recovered_db_dns" {
+  role = aws_iam_role.recovered_db.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = ["route53:ListHostedZonesByName", "route53:GetChange"], Resource = "*" },
+      { Effect = "Allow", Action = "route53:ChangeResourceRecordSets", Resource = "arn:aws:route53:::hostedzone/*",
+        Condition = { "ForAllValues:StringEquals" = {
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["db-pg.test.internal", "db-maria.test.internal"]
+      } } },
+    ]
+  })
+}
+
+resource "aws_iam_instance_profile" "recovered_db" {
+  name = "dr-recovered-db"
+  role = aws_iam_role.recovered_db.name
+}
+
+# ── 감시(C-8) — GuardDuty 기본 탐지, 기록은 백업 · 감사 계정으로, 위험한 조작은 메일로
+resource "aws_guardduty_detector" "this" {
+  enable = true
+}
+
+resource "aws_cloudtrail" "dr" {
+  name                          = "dr-account"
+  s3_bucket_name                = "nube-it-kr-dr-trail" # 백업 · 감사 계정(backup 루트가 이 계정의 쓰기를 허용)
+  is_multi_region_trail         = true
+  include_global_service_events = true
+  enable_log_file_validation    = true
+}
+
+resource "aws_sns_topic" "alerts" {
+  name = "dr-alerts"
+}
+
+resource "aws_sns_topic_subscription" "mail" {
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
+resource "aws_sns_topic_policy" "alerts" {
+  arn = aws_sns_topic.alerts.arn
+  policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = "sns:Publish", Resource = aws_sns_topic.alerts.arn, Principal = { Service = "events.amazonaws.com" } }]
+  })
+}
+
+locals {
+  alert_rules = {
+    drs-replication-stalled = { source = ["aws.drs"], detail-type = ["DRS Source Server Data Replication Stalled Change"] }
+    kms-destroy = { source = ["aws.kms"], detail-type = ["AWS API Call via CloudTrail"],
+    detail = { eventName = ["ScheduleKeyDeletion", "DisableKey", "PutKeyPolicy"] } }
+    drs-stop = { source = ["aws.drs"], detail-type = ["AWS API Call via CloudTrail"],
+    detail = { eventName = ["StopReplication", "DisconnectSourceServer", "DeleteSourceServer", "UpdateReplicationConfiguration"] } }
+    guardduty-high = { source = ["aws.guardduty"], detail-type = ["GuardDuty Finding"],
+    detail = { severity = [{ numeric = [">=", 7] }] } }
+  }
+}
+
+resource "aws_cloudwatch_event_rule" "alert" {
+  for_each      = local.alert_rules
+  name          = each.key
+  event_pattern = jsonencode(each.value)
+}
+
+resource "aws_cloudwatch_event_target" "alert" {
+  for_each = local.alert_rules
+  rule     = aws_cloudwatch_event_rule.alert[each.key].name
+  arn      = aws_sns_topic.alerts.arn
+}

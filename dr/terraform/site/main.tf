@@ -1,0 +1,367 @@
+# 복구 사이트 — 재해 · 훈련 때 GitHub Actions(gh-dr-apply)가 세우고 그날 destroy 한다(3차 D-8 · C-4 · D-9)
+# 역할 · 공개 영역 · KMS 는 dr-base 에 있고 이름으로 찾는다. 이 루트는 IAM 을 만들지 않는다
+
+data "aws_region" "here" {}
+
+data "aws_iam_role" "eks_cluster" { name = "dr-eks-cluster" }
+data "aws_iam_role" "eks_node" { name = "dr-eks-auto-node" }
+data "aws_iam_role" "admin" { name = "dr-admin" }
+
+data "aws_route53_zone" "public" {
+  name         = "nube.it.kr"
+  private_zone = false
+}
+
+locals {
+  region = data.aws_region.here.region
+  azs    = ["${local.region}a", "${local.region}c"]
+}
+
+# ── 복구 VPC(3.12) — 공개(ALB · NAT) · 앱(EKS 노드) · 데이터(복구 DB 서버)
+module "vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "6.7.3"
+
+  name             = "dr-site"
+  cidr             = "10.80.0.0/16"
+  azs              = local.azs
+  public_subnets   = ["10.80.0.0/24", "10.80.1.0/24"]
+  private_subnets  = ["10.80.10.0/24", "10.80.11.0/24"]
+  database_subnets = ["10.80.20.0/24", "10.80.21.0/24"]
+
+  enable_nat_gateway                 = true
+  single_nat_gateway                 = true # 콜드라 재해 · 훈련 때만 과금
+  create_database_subnet_group       = false
+  create_database_subnet_route_table = true
+  create_database_nat_gateway_route  = true # 복구 DB 서버의 SSM · 패키지
+
+  public_subnet_tags  = { "kubernetes.io/role/elb" = "1" }
+  private_subnet_tags = { "kubernetes.io/role/internal-elb" = "1" }
+}
+
+module "endpoints" {
+  source  = "terraform-aws-modules/vpc/aws//modules/vpc-endpoints"
+  version = "6.7.3"
+
+  vpc_id = module.vpc.vpc_id
+  endpoints = {
+    s3 = { service = "s3", service_type = "Gateway",
+    route_table_ids = concat(module.vpc.private_route_table_ids, module.vpc.database_route_table_ids) }
+  }
+}
+
+# ── 클린룸 VPC(침해 모드, 3.1) — 바깥 연결 없음. SSM 은 인터페이스 엔드포인트로
+module "cleanroom" {
+  count   = var.cleanroom_enabled ? 1 : 0
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "6.7.3"
+
+  name            = "dr-cleanroom"
+  cidr            = "10.81.0.0/16"
+  azs             = [local.azs[0]]
+  private_subnets = ["10.81.10.0/24"]
+  create_igw      = false
+}
+
+resource "aws_security_group" "cleanroom_endpoints" {
+  count  = var.cleanroom_enabled ? 1 : 0
+  name   = "dr-cleanroom-endpoints"
+  vpc_id = module.cleanroom[0].vpc_id
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["10.81.0.0/16"]
+  }
+}
+
+module "cleanroom_endpoints" {
+  count   = var.cleanroom_enabled ? 1 : 0
+  source  = "terraform-aws-modules/vpc/aws//modules/vpc-endpoints"
+  version = "6.7.3"
+
+  vpc_id             = module.cleanroom[0].vpc_id
+  security_group_ids = [aws_security_group.cleanroom_endpoints[0].id]
+  endpoints = { for s in ["ssm", "ssmmessages", "ec2messages"] : s => {
+    service = s, private_dns_enabled = true, subnet_ids = module.cleanroom[0].private_subnets
+  } }
+}
+
+# ── EKS Auto Mode(C-4) — 역할은 dr-base 것. API 는 관리 대역에만 열고 사람은 access entry 로
+module "eks" {
+  source  = "terraform-aws-modules/eks/aws"
+  version = "21.29.0"
+
+  name               = "nube-dr"
+  kubernetes_version = var.kubernetes_version
+  vpc_id             = module.vpc.vpc_id
+  subnet_ids         = module.vpc.private_subnets
+
+  create_iam_role = false
+  iam_role_arn    = data.aws_iam_role.eks_cluster.arn
+  compute_config = {
+    enabled       = true
+    node_pools    = ["general-purpose", "system"]
+    node_role_arn = data.aws_iam_role.eks_node.arn
+  }
+  create_node_iam_role = false
+
+  create_kms_key    = false
+  encryption_config = null
+
+  endpoint_private_access      = true
+  endpoint_public_access       = true
+  endpoint_public_access_cidrs = var.admin_cidrs
+
+  enable_cluster_creator_admin_permissions = true # gh-dr-apply 가 site-apps 를 적용한다
+  access_entries = { for i, arn in distinct(concat([data.aws_iam_role.admin.arn], var.eks_admin_principal_arns)) : "admin-${i}" => {
+    principal_arn = arn
+    policy_associations = { admin = {
+      policy_arn   = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+      access_scope = { type = "cluster" }
+    } }
+  } }
+}
+
+# ── 복구 DB 서버 자리(A-9) — DRS 기동 설정(CLI)이 이 보안 그룹 · 데이터 서브넷을 쓴다
+resource "aws_security_group" "db" {
+  name        = "dr-db"
+  description = "Recovered DB - 3306 and 5432 from app subnets only"
+  vpc_id      = module.vpc.vpc_id
+  ingress {
+    from_port   = 3306
+    to_port     = 3306
+    protocol    = "tcp"
+    cidr_blocks = module.vpc.private_subnets_cidr_blocks
+  }
+  ingress {
+    from_port   = 5432
+    to_port     = 5432
+    protocol    = "tcp"
+    cidr_blocks = module.vpc.private_subnets_cidr_blocks
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+# ── DB 이름(A-4 · A-10) — 승격 플레이북이 db-pg · db-maria 를 복구 DB 서버 주소로 바꾼다
+resource "aws_route53_zone" "private" {
+  name = "test.internal"
+  vpc { vpc_id = module.vpc.vpc_id }
+}
+
+# ── ALB(D-8) — 이름별로 나누고, Keycloak 관리 콘솔은 관리 대역만. 대상 그룹은 TargetGroupBinding(site-apps)이 채운다
+resource "aws_acm_certificate" "wild" {
+  domain_name       = "*.nube.it.kr"
+  validation_method = "DNS"
+  lifecycle { create_before_destroy = true }
+}
+
+# 검증 레코드 — 키를 도메인 이름으로 고정한다(값은 적용 때 정해져도 plan 이 짜진다)
+resource "aws_route53_record" "cert" {
+  for_each = toset(["*.nube.it.kr"])
+  zone_id  = data.aws_route53_zone.public.zone_id
+  name     = one([for o in aws_acm_certificate.wild.domain_validation_options : o.resource_record_name if o.domain_name == each.key])
+  type     = one([for o in aws_acm_certificate.wild.domain_validation_options : o.resource_record_type if o.domain_name == each.key])
+  records  = [one([for o in aws_acm_certificate.wild.domain_validation_options : o.resource_record_value if o.domain_name == each.key])]
+  ttl      = 60
+}
+
+resource "aws_acm_certificate_validation" "wild" {
+  certificate_arn         = aws_acm_certificate.wild.arn
+  validation_record_fqdns = [for r in aws_route53_record.cert : r.fqdn]
+}
+
+resource "aws_security_group" "alb" {
+  name        = "dr-alb"
+  description = "ALB - HTTPS from allowed ranges"
+  vpc_id      = module.vpc.vpc_id
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = distinct(concat(var.allowed_cidrs, var.admin_cidrs))
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["10.80.0.0/16"]
+  }
+}
+
+# ALB → 파드(TargetGroupBinding 은 파드 주소를 대상으로 넣는다)
+resource "aws_vpc_security_group_ingress_rule" "alb_to_pods" {
+  for_each                     = var.apps
+  security_group_id            = module.eks.cluster_primary_security_group_id
+  referenced_security_group_id = aws_security_group.alb.id
+  from_port                    = each.value.port
+  to_port                      = each.value.port
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "alb_to_pods_health" {
+  for_each                     = { for k, v in var.apps : k => v if v.health_port != null }
+  security_group_id            = module.eks.cluster_primary_security_group_id
+  referenced_security_group_id = aws_security_group.alb.id
+  from_port                    = each.value.health_port
+  to_port                      = each.value.health_port
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_lb" "this" {
+  name               = "nube-dr"
+  load_balancer_type = "application"
+  subnets            = module.vpc.public_subnets
+  security_groups    = [aws_security_group.alb.id]
+}
+
+resource "aws_lb_target_group" "app" {
+  for_each    = var.apps
+  name        = "dr-${each.key}"
+  port        = each.value.port
+  protocol    = "HTTP"
+  target_type = "ip"
+  vpc_id      = module.vpc.vpc_id
+  health_check {
+    path    = each.value.health_path
+    port    = each.value.health_port != null ? tostring(each.value.health_port) : "traffic-port"
+    matcher = "200"
+  }
+}
+
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.this.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = aws_acm_certificate_validation.wild.certificate_arn
+  default_action {
+    type = "fixed-response"
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "not found"
+      status_code  = "404"
+    }
+  }
+}
+
+# Keycloak /admin — 관리 대역이면 넘기고(10), 아니면 403(20). 나머지는 이름대로(100 ~)
+resource "aws_lb_listener_rule" "admin_allow" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 10
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app["keycloak"].arn
+  }
+  condition {
+    host_header { values = ["keycloak.nube.it.kr"] }
+  }
+  condition {
+    path_pattern { values = ["/admin*"] }
+  }
+  condition {
+    source_ip { values = var.admin_cidrs }
+  }
+}
+
+resource "aws_lb_listener_rule" "admin_deny" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 20
+  action {
+    type = "fixed-response"
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "forbidden"
+      status_code  = "403"
+    }
+  }
+  condition {
+    host_header { values = ["keycloak.nube.it.kr"] }
+  }
+  condition {
+    path_pattern { values = ["/admin*"] }
+  }
+}
+
+resource "aws_lb_listener_rule" "app" {
+  for_each     = var.apps
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 100 + index(keys(var.apps), each.key)
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app[each.key].arn
+  }
+  condition {
+    host_header { values = ["${each.value.host}.nube.it.kr"] }
+  }
+}
+
+# ── WAF(D-9) — 평소 없다. 허용 대역을 넓혀야 할 때만 켜고 로그인 경로에 속도 제한
+resource "aws_wafv2_web_acl" "this" {
+  count = var.waf_enabled ? 1 : 0
+  name  = "nube-dr"
+  scope = "REGIONAL"
+  default_action {
+    allow {}
+  }
+  rule {
+    name     = "login-rate"
+    priority = 1
+    action {
+      block {}
+    }
+    statement {
+      rate_based_statement {
+        limit              = 300
+        aggregate_key_type = "IP"
+        scope_down_statement {
+          byte_match_statement {
+            search_string         = "/realms/"
+            positional_constraint = "CONTAINS"
+            field_to_match {
+              uri_path {}
+            }
+            text_transformation {
+              priority = 0
+              type     = "LOWERCASE"
+            }
+          }
+        }
+      }
+    }
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "login-rate"
+      sampled_requests_enabled   = true
+    }
+  }
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    metric_name                = "nube-dr"
+    sampled_requests_enabled   = true
+  }
+}
+
+resource "aws_wafv2_web_acl_association" "this" {
+  count        = var.waf_enabled ? 1 : 0
+  resource_arn = aws_lb.this.arn
+  web_acl_arn  = aws_wafv2_web_acl.this[0].arn
+}
+
+# ── 이름 전환(D-11) — dns_switched=true 로 적용하면 공개 영역의 앱 이름이 ALB 로 간다
+resource "aws_route53_record" "app" {
+  for_each = var.dns_switched ? var.apps : {}
+  zone_id  = data.aws_route53_zone.public.zone_id
+  name     = "${each.value.host}.nube.it.kr"
+  type     = "A"
+  alias {
+    name                   = aws_lb.this.dns_name
+    zone_id                = aws_lb.this.zone_id
+    evaluate_target_health = false
+  }
+}

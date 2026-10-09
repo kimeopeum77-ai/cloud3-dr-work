@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0a5bbf"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a5a00"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e3aa3"/></marker></defs>
+  <text x="14" y="26" text-anchor="start" font-size="16" fill="#6e3aa3" font-weight="700">평소 — 2차 고가용성</text>
+  <rect x="14" y="40" width="200" height="100" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="114.0" y="83.55" text-anchor="middle" font-size="16" fill="#6e3aa3" font-weight="700">db-a(주)</text>
+  <text x="114.0" y="112.44999999999999" text-anchor="middle" font-size="14" fill="#3a3a3f">MariaDB · PostgreSQL</text>
+  <rect x="250" y="40" width="200" height="100" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="350.0" y="83.55" text-anchor="middle" font-size="16" fill="#6e3aa3" font-weight="700">db-b(대기)</text>
+  <text x="350.0" y="112.44999999999999" text-anchor="middle" font-size="14" fill="#3a3a3f">복제를 받음</text>
+  <line x1="214" y1="90" x2="248" y2="90" stroke="#6e3aa3" stroke-width="2.5" marker-end="url(#p)"/>
+  <rect x="14" y="160" width="436" height="110" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="232.0" y="197.7" text-anchor="middle" font-size="16" fill="#1d1d1f" font-weight="700">자동 장애 조치 장치</text>
+  <text x="232.0" y="226.6" text-anchor="middle" font-size="14" fill="#3a3a3f">Patroni + etcd 세 표(db-a · db-b · 라우터)</text>
+  <text x="232.0" y="248.29999999999998" text-anchor="middle" font-size="14" fill="#3a3a3f">MaxScale(.11) · HAProxy(.13) · keepalived VIP</text>
+  <text x="520" y="26" text-anchor="start" font-size="16" fill="#9a5a00" font-weight="700">복구 사이트 — db-b 혼자</text>
+  <rect x="520" y="40" width="466" height="100" rx="14" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="753.0" y="72.7" text-anchor="middle" font-size="16" fill="#9a5a00" font-weight="700">복구 DB 서버(EC2)</text>
+  <text x="753.0" y="101.6" text-anchor="middle" font-size="14" fill="#3a3a3f">etcd 1표뿐 → 과반 없음 → Patroni 가 승격 안 함</text>
+  <text x="753.0" y="123.3" text-anchor="middle" font-size="14" fill="#6e6e73">VIP 는 VPC 에서 동작하지 않음</text>
+  <rect x="520" y="160" width="466" height="56" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="536" y="194" text-anchor="start" font-size="14" fill="#3a3a3f">① Patroni 를 끈다</text>
+  <line x1="753" y1="216" x2="753" y2="226" stroke="#9a5a00" stroke-width="2" marker-end="url(#o)"/>
+  <rect x="520" y="226" width="466" height="56" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="536" y="260" text-anchor="start" font-size="14" fill="#3a3a3f">② PostgreSQL 직접 승격: SELECT pg_promote();</text>
+  <line x1="753" y1="282" x2="753" y2="292" stroke="#9a5a00" stroke-width="2" marker-end="url(#o)"/>
+  <rect x="520" y="292" width="466" height="56" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="536" y="326" text-anchor="start" font-size="14" fill="#3a3a3f">③ MariaDB: STOP REPLICA · RESET REPLICA ALL · read_only=OFF</text>
+  <line x1="753" y1="348" x2="753" y2="358" stroke="#9a5a00" stroke-width="2" marker-end="url(#o)"/>
+  <rect x="520" y="358" width="466" height="56" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="536" y="392" text-anchor="start" font-size="14" fill="#3a3a3f">④ DB 이름을 이 서버로(Route 53 사설 영역)</text>
+  <line x1="753" y1="414" x2="753" y2="424" stroke="#9a5a00" stroke-width="2" marker-end="url(#o)"/>
+  <rect x="520" y="424" width="466" height="56" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="536" y="458" text-anchor="start" font-size="14" fill="#3a3a3f">⑤ 파드가 DB 이름 · verify-full 로 접속</text>
+  <rect x="14" y="300" width="436" height="230" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="30" y="334" text-anchor="start" font-size="16" fill="#1d1d1f" font-weight="700">왜 직접 하나</text>
+  <text x="30" y="362.9" text-anchor="start" font-size="14" fill="#3a3a3f">복구 사이트의 DB 서버는 한 대라</text>
+  <text x="30" y="384.59999999999997" text-anchor="start" font-size="14" fill="#3a3a3f">Patroni 가 할 일이 없다</text>
+  <text x="30" y="406.29999999999995" text-anchor="start" font-size="14" fill="#3a3a3f">MaxScale · HAProxy 도 고를 상대가 없다</text>
+  <text x="30" y="427.99999999999994" text-anchor="start" font-size="14" fill="#3a3a3f"></text>
+  <text x="30" y="449.69999999999993" text-anchor="start" font-size="14" fill="#3a3a3f">Patroni 재구성은 되돌리기 때</text>
+  <text x="30" y="471.3999999999999" text-anchor="start" font-size="14" fill="#3a3a3f">온프레미스에서 한다</text>
+</svg>

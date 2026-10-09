@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 566" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0a5bbf"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a5a00"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e3aa3"/></marker></defs>
+  <rect x="10" y="230" width="330" height="46" rx="8" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="175.0" y="258.25" text-anchor="middle" font-size="14" fill="#3a3a3f">account-prep — 처음 한 번</text>
+  <text x="350" y="259" text-anchor="start" font-size="13" fill="#6e6e73">사람 · 역할 · 예산 · GitHub 역할</text>
+  <rect x="10" y="178" width="330" height="46" rx="8" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="175.0" y="206.25" text-anchor="middle" font-size="14" fill="#3a3a3f">audit — 처음 한 번</text>
+  <text x="350" y="207" text-anchor="start" font-size="13" fill="#6e6e73">감시 계정 기록 · 상태 검사</text>
+  <rect x="10" y="126" width="330" height="46" rx="8" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="175.0" y="154.25" text-anchor="middle" font-size="14" fill="#3a3a3f">bootstrap — 남긴다</text>
+  <text x="350" y="155" text-anchor="start" font-size="13" fill="#6e6e73">상태 버킷 · ECR · 키 · 비밀 · 치환표 · 도메인</text>
+  <rect x="10" y="74" width="330" height="46" rx="8" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="175.0" y="102.25" text-anchor="middle" font-size="14" fill="#3a3a3f">service — 매일 세우고 지운다</text>
+  <text x="350" y="103" text-anchor="start" font-size="13" fill="#6e6e73">네트워크 · 정문 · EKS · RDS · 수집</text>
+  <text x="10" y="30" text-anchor="start" font-size="16" fill="#1d1d1f" font-weight="700">Terraform 루트 4개 — 아래부터 차례로 만들고, 아래일수록 오래 산다</text>
+  <rect x="10" y="290" width="980" height="250" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="26" y="316" text-anchor="start" font-size="16" fill="#1d1d1f" font-weight="700">서비스 스택의 하루(A 권 5 · 8장)</text>
+  <text x="30" y="350" text-anchor="start" font-size="13" fill="#6e6e73" font-weight="700">아침</text>
+  <rect x="26" y="360" width="225" height="150" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="138.5" y="419.525" text-anchor="middle" font-size="17" fill="#0a5bbf" font-weight="700">apply</text>
+  <text x="138.5" y="447.325" text-anchor="middle" font-size="13" fill="#3a3a3f">tf_service.sh apply</text>
+  <text x="138.5" y="467.47499999999997" text-anchor="middle" font-size="13" fill="#6e6e73">어제 최종 스냅샷에서 DB 복원</text>
+  <text x="270" y="350" text-anchor="start" font-size="13" fill="#6e6e73" font-weight="700"></text>
+  <rect x="266" y="360" width="225" height="150" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="378.5" y="419.525" text-anchor="middle" font-size="17" fill="#0a5bbf" font-weight="700">eks_up.sh</text>
+  <text x="378.5" y="447.325" text-anchor="middle" font-size="13" fill="#3a3a3f">컨트롤러 · 웹 파드</text>
+  <text x="378.5" y="467.47499999999997" text-anchor="middle" font-size="13" fill="#6e6e73">파이프라인이면 저절로</text>
+  <line x1="252" y1="435" x2="264" y2="435" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="510" y="350" text-anchor="start" font-size="13" fill="#6e6e73" font-weight="700">낮</text>
+  <rect x="506" y="360" width="225" height="150" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="618.5" y="419.525" text-anchor="middle" font-size="17" fill="#1f7a3d" font-weight="700">작업 · 확인</text>
+  <text x="618.5" y="447.325" text-anchor="middle" font-size="13" fill="#3a3a3f">check.sh · 화면</text>
+  <text x="618.5" y="467.47499999999997" text-anchor="middle" font-size="13" fill="#6e6e73">내 권의 ② 실제</text>
+  <line x1="492" y1="435" x2="504" y2="435" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="750" y="350" text-anchor="start" font-size="13" fill="#6e6e73" font-weight="700">저녁</text>
+  <rect x="746" y="360" width="225" height="150" rx="14" fill="#fdeceb" stroke="#f0b8b3" stroke-width="2"/>
+  <text x="858.5" y="409.45" text-anchor="middle" font-size="17" fill="#b3261e" font-weight="700">teardown.sh</text>
+  <text x="858.5" y="437.25" text-anchor="middle" font-size="13" fill="#3a3a3f">0 eks_down → 1 DB 보호 해제</text>
+  <text x="858.5" y="457.4" text-anchor="middle" font-size="13" fill="#3a3a3f">2 destroy → 3 스냅샷 이름 기록</text>
+  <text x="858.5" y="477.54999999999995" text-anchor="middle" font-size="13" fill="#6e6e73">4 leftovers.sh 잔여 0</text>
+  <line x1="732" y1="435" x2="744" y2="435" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <path d="M858,510 V528 H138 V514" fill="none" stroke="#6e3aa3" stroke-width="2.5" marker-end="url(#p)" stroke-dasharray="6 5"/>
+  <text x="498" y="556" text-anchor="middle" font-size="12" fill="#6e3aa3" font-weight="600">다음 날 아침 — 남겨 둔 부트스트랩 위에 다시</text>
+</svg>

@@ -1,0 +1,313 @@
+/* ══════════════════════════════════════════════════════════════
+   문서 양식 — 인쇄 스타일시트 (WeasyPrint · A4)
+
+   본문 Pretendard · 고정폭 JetBrains Mono.
+   서체 파일은 이 파일과 같은 자리의 fonts/ 에 있다. 이 디렉터리를 통째로
+   옮기면 어디서든 같은 양식이 나온다. 빌드 스크립트는 이 파일을 참조만 한다.
+
+   색 값은 theme.py 와 짝이다. 한쪽만 고치면 본문과 도해의 색이 어긋난다.
+
+   WeasyPrint 제약: box-shadow · backdrop-filter 가 없다.
+   깊이감은 반투명 흰 그라디언트 + 머리카락 굵기 테두리 + 둥근 모서리로 낸다.
+   ══════════════════════════════════════════════════════════════ */
+
+@font-face{ font-family:"Pretendard TT"; font-weight:300; src:url("fonts/Pretendard-Light.ttf") format("truetype"); }
+@font-face{ font-family:"Pretendard TT"; font-weight:400; src:url("fonts/Pretendard-Regular.ttf") format("truetype"); }
+@font-face{ font-family:"Pretendard TT"; font-weight:500; src:url("fonts/Pretendard-Medium.ttf") format("truetype"); }
+@font-face{ font-family:"Pretendard TT"; font-weight:600; src:url("fonts/Pretendard-SemiBold.ttf") format("truetype"); }
+@font-face{ font-family:"Pretendard TT"; font-weight:700; src:url("fonts/Pretendard-Bold.ttf") format("truetype"); }
+@font-face{ font-family:"Pretendard TT"; font-weight:800; src:url("fonts/Pretendard-ExtraBold.ttf") format("truetype"); }
+@font-face{ font-family:"JetBrains Mono"; font-weight:400; src:url("fonts/JetBrainsMono-Regular.ttf") format("truetype"); }
+@font-face{ font-family:"JetBrains Mono"; font-weight:700; src:url("fonts/JetBrainsMono-Bold.ttf") format("truetype"); }
+
+:root{
+  /* 잉크 */
+  --ink:#1d1d1f;  --ink2:#3a3a3f;  --ink3:#6e6e73;  --muted:#8e8e93;
+  --line:#d2d2d7; --line2:#e5e5ea; --panel:#f5f5f7; --panel2:#fafafc;
+  --accent:#0a5bbf; --accent-lt:#e6f0fb;
+  /* 구간 */
+  --itam:#1f7a3d;  --itam-bg:#e6f4ea;  --itam-ln:#b7dcc3;
+  --sec:#9a5a00;   --sec-bg:#fff1e0;   --sec-ln:#f2cf9a;
+  --mon:#6e3aa3;   --mon-bg:#f3ebfa;   --mon-ln:#d5bde9;
+  --dmz:#0a5bbf;   --dmz-bg:#e6f0fb;   --dmz-ln:#b6d0f2;
+  --data:#b3261e;  --data-bg:#fde9e8;  --data-ln:#f2b8b4;
+  --stor:#1f6f80;  --stor-bg:#e4f3f6;  --stor-ln:#b1dbe3;
+  /* 콜아웃 */
+  --why:#0a5bbf;   --why-bg:#e9f1fb;   --why-ln:#c2d8f3;
+  --warn:#b3261e;  --warn-bg:#fdeceb;  --warn-ln:#f3c1bc;
+  --rec:#1f7a3d;   --rec-bg:#e8f4ec;   --rec-ln:#bfdcc8;
+  --check:#7a5200; --check-bg:#fff5df; --check-ln:#efd79c;
+  /* 서체 */
+  --sans:"Pretendard TT",sans-serif;
+  --mono:"JetBrains Mono","Pretendard TT",monospace;
+  /* 유리 — 흰 반투명을 위에서 아래로 옅게. 아래 깔린 색이 비쳐 보인다 */
+  --glass:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.42) 100%);
+  --glass-soft:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.18) 100%);
+  --hair:rgba(29,29,31,.10);
+  --r-lg:10px; --r-md:7px; --r-sm:4px;
+}
+
+/* ── 페이지 ─────────────────────────────────────────────── */
+@page{
+  size:A4; margin:20mm 17mm 18mm 17mm;
+  @top-left{
+    content:string(chaptitle); font-family:"Pretendard TT"; font-size:7.4pt; font-weight:500;
+    letter-spacing:.02em; color:var(--muted); padding-bottom:2mm;
+  }
+  @top-right{
+    content:string(hostchip); font-family:"Pretendard TT"; font-size:7.4pt;
+    font-weight:600; color:var(--ink3); padding-bottom:2mm;
+  }
+  @bottom-center{
+    content:counter(page); font-family:"Pretendard TT"; font-size:8pt; font-weight:500; color:var(--muted);
+  }
+}
+@page cover{ margin:0; @top-left{content:none} @top-right{content:none} @bottom-center{content:none} }
+@page :first{ @top-left{content:none} @top-right{content:none} }
+
+/* ── 본문 ───────────────────────────────────────────────── */
+html{ font-family:var(--sans); }
+body{
+  font-size:9.6pt; line-height:1.72; color:var(--ink);
+  margin:0; word-break:keep-all; -weasy-hyphens:none;
+  font-feature-settings:"ss05","liga" 0,"clig" 0,"calt" 0,"dlig" 0;
+  /* Pretendard — 숫자 0 에 슬래시 없이 판별. 합자는 전역으로 끈다(아래 주석) */
+}
+p{ margin:0 0 6.5pt 0; text-align:left; }   /* 양쪽 정렬은 긴 식별자 · 코드가 든 줄에서 단어 사이를 벌린다 — 제출본 요건 */
+strong{ font-weight:700; color:var(--ink); }
+code,kbd{ font-family:var(--mono); font-size:8.3pt; }
+
+/* ── 붙여넣기 복원성 — 합자를 끈다 ──────────────────────────
+   JetBrains Mono 는 `--` `//` `&&` `!=` `<=` `::` 를 합자 글리프 하나로 합친다.
+   PDF 의 ToUnicode 는 그 글리프를 원래 두 글자로 되돌리지 못해, 화면에는 바르게
+   보이는데 복사하면 `--permanent` 가 `<-permanent` 로, `http://` 가 `http:-/` 로
+   바뀐다. 본 문서는 붙여넣어 적용하는 것이 전제이므로 이 손상은 치명적이다.
+   글꼴을 바꾸지 않고 합자만 끄면 글자 모양과 자리가 그대로 유지된다. */
+code,kbd,pre,.mono,.ck,.cmd pre,.machine-hd .ip,.toc a::after,
+[class*="mono"],svg text{
+  font-variant-ligatures:none;
+  font-feature-settings:"liga" 0,"clig" 0,"calt" 0,"dlig" 0;
+}
+a{ color:var(--accent); text-decoration:none; }
+
+/* ── 표지 ───────────────────────────────────────────────── */
+/* 흰 바탕에 질감만 얹는다 — 가는 점 격자(모눈)와 위쪽의 옅은 광택.
+   색 그라디언트는 쓰지 않는다. 유리판은 흰 바탕 위에서도 읽히도록
+   머리카락선 테두리를 살짝 진하게 둔다. */
+.cover{ page:cover; height:297mm; position:relative; color:var(--ink);
+  background-color:#fbfbfc;
+  background-image:
+    radial-gradient(ellipse 95% 55% at 20% 0%, rgba(255,255,255,1) 0%, rgba(255,255,255,0) 70%),
+    radial-gradient(circle, rgba(29,29,31,.085) 0.45pt, rgba(29,29,31,0) 0.75pt),
+    linear-gradient(180deg,#fcfcfd 0%,#f5f6f8 100%);
+  background-size:100% 100%, 3.2mm 3.2mm, 100% 100%;
+  background-repeat:no-repeat, repeat, no-repeat;
+  background-position:0 0, 1.6mm 1.6mm, 0 0; }
+.cover::before{ content:""; position:absolute; left:0; right:0; top:0;
+  height:2.2mm; background:linear-gradient(90deg,var(--accent),#1f6f80); }
+.cover-in{ position:absolute; left:22mm; right:22mm; top:48mm;
+  background:linear-gradient(180deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.72) 100%);
+  border:1px solid rgba(29,29,31,.13); border-radius:16px; padding:16mm 16mm 14mm 16mm; }
+.cover .eyebrow{ font-size:9.2pt; letter-spacing:.30em; color:var(--ink3);
+  font-weight:600; margin-bottom:9mm; }
+.cover h1{ font-size:32pt; line-height:1.22; font-weight:800; margin:0 0 6mm 0;
+  border:0; padding:0; color:var(--ink); letter-spacing:-.025em;
+  break-before:avoid; string-set:none; }
+.cover .sub{ font-size:12pt; color:var(--ink2); line-height:1.7; font-weight:400; }
+.cover .rule{ width:28mm; height:2.4px; border-radius:2px; background:var(--accent); margin:8mm 0; }
+.cover .owner{ margin-top:6mm; font-size:13pt; font-weight:700; color:var(--accent);
+  letter-spacing:-.01em; }
+.cover-meta{ position:absolute; left:22mm; right:22mm; bottom:22mm;
+  font-size:9.2pt; line-height:1.95;
+  background:linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.62) 100%);
+  border:1px solid rgba(29,29,31,.13); border-radius:12px; padding:5mm 8mm; }
+.cover-meta table{ width:100%; border:0; margin:0; }
+.cover-meta td{ border:0; padding:1.4pt 0; color:var(--ink2); font-size:9.2pt; }
+.cover-meta td:first-child{ width:26mm; color:var(--muted); font-weight:500; }
+.cover-meta tr td, .cover-meta tbody tr:nth-child(even) td{ background:transparent !important; }
+.cover h2,.cover h3{ border:0; padding:0; color:var(--ink); }
+
+/* ── 제목 ───────────────────────────────────────────────── */
+h1{ font-size:20pt; font-weight:800; margin:0 0 8mm 0; padding-bottom:3.6mm;
+  border-bottom:1px solid var(--line); color:var(--ink); letter-spacing:-.025em;
+  string-set:chaptitle content(), hostchip ""; break-before:page; }
+h1.nobreak{ break-before:auto; }
+h2{ font-size:13.2pt; font-weight:700; margin:9mm 0 4mm 0; color:var(--ink);
+  letter-spacing:-.015em; padding-left:3.4mm; break-after:avoid;
+  border-left:3px solid var(--accent); border-radius:1.5px; }
+h3{ font-size:10.8pt; font-weight:700; margin:6.5mm 0 2.6mm 0; color:var(--ink);
+  letter-spacing:-.01em; break-after:avoid; }
+h4{ font-size:9.9pt; font-weight:600; margin:5mm 0 2mm 0; color:var(--ink2); break-after:avoid; }
+/* 블록 앞에 붙는 굵은 라벨. 라벨만 쪽 바닥에 남고 블록이 다음 쪽으로 넘어가면
+   독자는 그 블록이 무엇의 조각인지 알 수 없다. 라벨은 뒤 블록과 함께 움직인다. */
+p.blabel{ break-after:avoid; margin:0 0 2mm 0; }
+h2+h3,h3+h4{ margin-top:3.4mm; }
+
+/* ── 표 ─────────────────────────────────────────────────── */
+/* 세로줄을 걷어 내고 가로 머리카락선만 둔다. 바깥은 둥근 유리판. */
+table{ width:100%; border-collapse:separate; border-spacing:0; margin:3.4mm 0 5mm 0;
+  font-size:8.5pt; border:1px solid var(--hair); border-radius:var(--r-md); overflow:hidden; }
+th{ background:var(--panel); color:var(--ink2); font-weight:600; text-align:left;
+  padding:3.2pt 5pt; border:0; border-bottom:1px solid var(--line); line-height:1.45;
+  letter-spacing:.01em; }
+td{ padding:3.2pt 5pt; border:0; border-bottom:1px solid var(--line2); vertical-align:top; line-height:1.55; }
+tbody tr:last-child td{ border-bottom:0; }
+tbody tr:nth-child(even) td{ background:var(--panel2); }
+th+th, td+td{ border-left:1px solid var(--line2); }
+table.tight{ font-size:8pt; }
+table.fixed{ table-layout:fixed; }
+table.fixed th, table.fixed td{ box-sizing:border-box; }
+table.tight th,table.tight td{ padding:2.4pt 3.6pt; }
+td.c,th.c{ text-align:center; } td.r,th.r{ text-align:right; }
+td.mono{ font-family:var(--mono); font-size:7.6pt; }
+thead{ display:table-header-group; }
+/* 항목이 한둘뿐인 해설 표 — 앞 상자에 붙인다. 표 하나만 실린 쪽이 생기지 않게. */
+table.glue{ break-before:avoid; }
+tr{ break-inside:avoid; }
+
+/* ── 코드 블록 ──────────────────────────────────────────── */
+.cmd{ background:linear-gradient(180deg,#f7f8fa 0%,#f1f3f6 100%);
+  border:1px solid var(--hair); border-radius:var(--r-lg);
+  padding:3.2mm 4.2mm; margin:2.8mm 0 4.6mm 0; break-inside:avoid; }
+.cmd .who{ font-size:7.3pt; font-weight:600; color:var(--ink3); letter-spacing:.03em;
+  margin-bottom:2.2mm; padding-bottom:1.5mm; border-bottom:1px solid var(--line2); }
+.cmd .who::before{ content:""; display:inline-block; width:6px; height:6px; border-radius:50%;
+  background:var(--accent); margin-right:5px; vertical-align:middle; position:relative; top:-.5px; }
+/* 블록이 쪼개질 때 한두 줄만 떨어져 나가는 것을 막는 보험. 근본은 블록 분할이다. */
+.cmd pre{ orphans:4; widows:4; margin:0; font-family:var(--mono); font-size:6.9pt;
+  line-height:1.5; white-space:pre; word-break:normal; overflow-wrap:normal; color:var(--ink); }
+.cmd pre .c{ color:var(--muted); }                        /* 주석 */
+.cmd pre .p{ color:var(--data); font-weight:700; }        /* 프롬프트 */
+.cmd.long{ break-inside:auto; }
+/* 붙여넣기 블록 — 쪽 경계에서 잘리면 전체 드래그 복사가 반쪽만 들어가 셸이 멈춘다.
+   long 뒤에 두어 break-inside 를 되돌린다. 앞이 비더라도 블록은 통째로 다음 쪽에 넣는다. */
+.cmd.paste{ break-inside:avoid; }
+/* 한 쪽 수용 한계를 넘는 블록만 글자를 줄인다. 생성기가 줄 수를 보고 붙인다. */
+.cmd.paste.dense{ padding:2.6mm 4.2mm; }
+.cmd.paste.dense pre{ font-size:6.2pt; line-height:1.44; }
+.cmd.out{ background:linear-gradient(180deg,#fbfbfd 0%,#f6f7fa 100%); }
+.cmd.out .who::before{ background:var(--muted); }
+.cmd.out pre{ color:var(--ink2); }
+.cmd.win .who::before{ background:var(--dmz); }
+
+/* ── 콜아웃 4종 ─────────────────────────────────────────── */
+/* 옅은 색 바탕 위에 유리 그라디언트를 겹친다. 제목은 색 글씨. */
+.box{ border-radius:var(--r-lg); padding:3mm 4.2mm; margin:3.4mm 0 4.4mm 0;
+  font-size:8.9pt; line-height:1.68; break-inside:avoid; border:1px solid; color:var(--ink2); }
+.box .t{ font-weight:700; font-size:8.4pt; letter-spacing:.01em; display:block; margin-bottom:1.4mm; }
+.box p{ margin:0 0 3pt 0; } .box p:last-child{ margin-bottom:0; }
+/* 상자 끝의 목록 — 목록 기본 아래 여백이 상자 안쪽 여백에 더해져 아래가 위의 두 배로 벌어진다 */
+.box ul:last-child, .box ol:last-child{ margin-bottom:0; }
+.box.why  { background:var(--glass-soft), var(--why-bg);   border-color:var(--why-ln); }
+.box.why   .t{ color:var(--why); }
+.box.warn { background:var(--glass-soft), var(--warn-bg);  border-color:var(--warn-ln); }
+.box.warn  .t{ color:var(--warn); }
+.box.rec  { background:var(--glass-soft), var(--rec-bg);   border-color:var(--rec-ln); }
+.box.rec   .t{ color:var(--rec); }
+/* 확인 상자는 절 말미에 온다. 이것만 다음 쪽으로 넘어가면 상자 하나만 실린
+   고아 쪽이 생기고 뒤 장이 break-before:page 라 그 쪽이 그대로 남는다. */
+.box.check{ background:var(--glass-soft), var(--check-bg); border-color:var(--check-ln);
+  break-before:avoid; }
+.box.check .t{ color:var(--check); }
+
+/* ── 호스트 칩 ──────────────────────────────────────────── */
+.chip{ display:inline-block; font-size:7.5pt; font-weight:600; padding:.9pt 5.4pt;
+  border-radius:999px; border:1px solid; letter-spacing:.01em; white-space:nowrap; }
+.chip.itam{ background:var(--itam-bg); border-color:var(--itam-ln); color:var(--itam); }
+.chip.sec { background:var(--sec-bg);  border-color:var(--sec-ln);  color:var(--sec); }
+.chip.mon { background:var(--mon-bg);  border-color:var(--mon-ln);  color:var(--mon); }
+.chip.dmz { background:var(--dmz-bg);  border-color:var(--dmz-ln);  color:var(--dmz); }
+.chip.data{ background:var(--data-bg); border-color:var(--data-ln); color:var(--data); }
+.chip.stor{ background:var(--stor-bg); border-color:var(--stor-ln); color:var(--stor); }
+
+/* ── 머신 절 헤더 ───────────────────────────────────────── */
+.machine{ break-before:page; string-set:hostchip attr(data-chip); }
+/* 머신 장의 첫 머신은 쪽을 새로 열지 않는다 — 열면 장 머리와 머리글만 실린 빈 쪽이
+   생긴다(생성기가 첫 머신에 first 를 붙인다). 둘째 머신부터는 위 규칙대로 쪽을 새로 연다. */
+.machine.first{ break-before:auto; }
+.machine-hd{ border:1px solid var(--hair); border-radius:12px; overflow:hidden;
+  margin:0 0 5mm 0; break-inside:avoid; background:#fff; }
+.machine-hd .bar{ padding:3.2mm 4.8mm 2.8mm 4.8mm; border-left:4px solid; }
+.machine-hd .bar.itam{ border-left-color:var(--itam); background:var(--glass-soft),var(--itam-bg); }
+.machine-hd .bar.sec { border-left-color:var(--sec);  background:var(--glass-soft),var(--sec-bg); }
+.machine-hd .bar.mon { border-left-color:var(--mon);  background:var(--glass-soft),var(--mon-bg); }
+.machine-hd .bar.dmz { border-left-color:var(--dmz);  background:var(--glass-soft),var(--dmz-bg); }
+.machine-hd .bar.data{ border-left-color:var(--data); background:var(--glass-soft),var(--data-bg); }
+.machine-hd .bar.stor{ border-left-color:var(--stor); background:var(--glass-soft),var(--stor-bg); }
+.machine-hd .nm{ font-size:15pt; font-weight:800; color:var(--ink); letter-spacing:-.02em; }
+.machine-hd .ip{ font-family:var(--mono); font-size:11pt;
+  font-weight:700; color:var(--ink2); margin-left:3mm; }
+.machine-hd .rl{ font-size:8.8pt; color:var(--ink2); margin-top:1.4mm; }
+.machine-hd table{ margin:0; border:0; border-radius:0; font-size:8.1pt; }
+.machine-hd td{ border:0; border-top:1px solid var(--line2); padding:2.2pt 4.8mm; }
+.machine-hd td+td{ border-left:0; }
+.machine-hd tbody tr:nth-child(even) td{ background:transparent; }
+.machine-hd tbody tr:last-child td{ border-bottom:0; }
+.machine-hd td:first-child{ width:24mm; color:var(--ink3); font-weight:600; }
+
+/* ── 그림 ───────────────────────────────────────────────── */
+figure{ margin:5mm 0 6mm 0; break-inside:avoid; text-align:center; }
+figure svg{ max-width:100%; height:auto; }
+figcaption{ font-size:8.2pt; color:var(--ink3); margin-top:2.6mm; text-align:center; }
+
+/* ── 목록 ───────────────────────────────────────────────── */
+ul,ol{ margin:2.6mm 0 5mm 0; padding-left:5.4mm; }
+li{ margin-bottom:2.2pt; line-height:1.68; }
+ul.plain{ list-style:none; padding-left:0; }
+dl{ margin:2.6mm 0 4mm 0; } dt{ font-weight:700; margin-top:2.6mm; }
+dd{ margin:0 0 0 5mm; color:var(--ink2); }
+
+/* ── 목차 ───────────────────────────────────────────────── */
+.toc h1{ break-before:auto; }
+.toc ol{ list-style:none; padding:0; margin:0; }
+.toc ol li{ list-style:none; }
+.toc li{ margin:0; }
+.toc .l1{ font-weight:700; font-size:10pt; margin-top:4.4mm; color:var(--ink);
+  border-bottom:1px solid var(--line2); padding-bottom:1.4mm; letter-spacing:-.01em; }
+.toc .l2{ font-size:8.9pt; color:var(--ink2); padding-left:6mm; margin-top:1.3mm; }
+.toc .l2::before{ content:""; }
+.toc a::after{ content:target-counter(attr(href url),page); float:right;
+  font-family:var(--mono); font-size:7.8pt; color:var(--ink3); }
+
+/* ── 유틸 ───────────────────────────────────────────────── */
+.lead{ font-size:10.2pt; color:var(--ink2); line-height:1.78; margin-bottom:6mm; }
+.small{ font-size:8.3pt; color:var(--ink3); }
+.nb{ break-inside:avoid; }
+.pb{ break-before:page; }
+hr{ border:0; border-top:1px solid var(--line); margin:6mm 0; }
+.tag{ display:inline-block; font-size:7.2pt; font-weight:600; padding:.6pt 4.4pt;
+  border-radius:999px; margin-right:2.4pt; border:1px solid; }
+.tag.build{ background:var(--check-bg); color:var(--check); border-color:var(--check-ln); }
+.tag.reg  { background:var(--mon-bg);   color:var(--mon);   border-color:var(--mon-ln); }
+.ck{ font-family:var(--mono); }
+
+/* ── Docker 이관 문서에서 온 규칙(공통 양식으로 합침) ─────────────── */
+/* 나뉜 블록의 앞판 — 뒤판과 같은 쪽에 둔다(지침 5.7) */
+.cmd.keepnext{ break-after:avoid; }
+/* 복붙 · 수기 표시(지침 0.2) */
+.cmd .who .tag{ display:inline-block; font-size:6.4pt; font-weight:700; line-height:1;
+  padding:1.5px 4px; border-radius:3px; margin-right:5px; vertical-align:1px; letter-spacing:0; }
+.cmd .who .tag.paste{ background:#e8eefb; color:#2b4a8b; border:1px solid #c7d6f2; }
+.cmd .who .tag.type{ background:#eef6ec; color:#35633a; border:1px solid #cde3c9; }
+
+/* ── 책갈피 ─────────────────────────────────────────────────
+   표지 제목은 책갈피에 싣지 않는다. 책갈피는 목차 · 장 · 부록부터 시작한다(COVER.md 5절). */
+.cover h1{ bookmark-level:none; }
+
+/* ── 글자 크기 · 가시성 (2026-10-01 개요 시범 → 전 문서) ─────────────
+   위 기본값을 덮는다. 문서별 CSS 에서 다시 줄이지 않는다. */
+:root{ --ink2:#2c2c30; --ink3:#55555a; --muted:#6e6e73; --line2:#d8d8de; }
+body{ font-size:10.6pt; line-height:1.75; }
+code,kbd{ font-size:9.2pt; }
+h1{ font-size:21pt; } h2{ font-size:14.2pt; } h3{ font-size:11.8pt; } h4{ font-size:10.8pt; }
+table{ font-size:9.4pt; }
+table.tight{ font-size:8.9pt; }
+td.mono{ font-size:8.6pt; }
+.box{ font-size:9.8pt; } .box .t{ font-size:9.3pt; }
+.cmd pre{ font-size:7.8pt; } .cmd .who{ font-size:8pt; }
+figcaption{ font-size:9pt; }
+.toc .l1{ font-size:10.8pt; } .toc .l2{ font-size:9.7pt; } .toc a::after{ font-size:8.6pt; }
+.lead{ font-size:11pt; } .small{ font-size:9.1pt; }
+.chip{ font-size:8.2pt; } .tag{ font-size:7.9pt; }
+@page{ @top-left{ font-size:8pt; } @bottom-center{ font-size:8.6pt; } }
+.cmd.paste.dense pre{ font-size:7.6pt; } .cmd .who .tag{ font-size:7.6pt; }   /* 위 확대가 닿지 않던 두 규칙 */

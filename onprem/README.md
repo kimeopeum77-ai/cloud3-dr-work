@@ -1,0 +1,63 @@
+# onprem — 3차 재해 복구의 온프레미스 쪽 설정 파일
+
+구축 가이드(CLD-BUILD-DR) 카드가 가리키는 파일이다. **직접 만든 스크립트 · 역할은 두지 않는다** — 각 도구의 설정 파일과 2차에 이미 있는 절차만 쓴다. 명령은 가이드 카드에 있다.
+
+| 폴더 | 무엇 | 어떻게 쓰나 |
+|---|---|---|
+| `infra/files/<머신>/root/` | 그 머신의 `/` 아래에 놓을 설정 파일(k3s · nft · systemd · rclone · lego · 저장소 · AWS 프로필 · 승격 플레이북) | 가이드 4.8 ⑥ — 관리자 PC 에서 `tar` 로 넘긴다(2차처럼 사람이 놓는다) |
+| `infra/files/<머신>/stacks/<이름>/` | compose 스택(gw 프록시 · 레지스트리, sec-1 러너) | 그 머신의 `/opt/stacks/<이름>/` 에 놓고 `docker compose up -d` |
+| `infra/routers/` | 라우터 공통 파일에 더할 통신 69 ~ 73 · rt-dmz NAT 한 줄 | 2차 공통편 3.6 절차(PR → `fw-release`) |
+| `gitops/` | Argo CD 가 배포하는 Keycloak · 점검 웹 · MetalLB 주소 풀 · Kyverno 정책 | 새 Gitea 저장소 `netseg/gitops`(공개, 비밀 값은 SOPS 암호문만) |
+| `ci/release.yml` | 점검 웹 이미지 빌드 · 검사 · 서명 · ECR 복사 | `web/compweb` 저장소의 `.gitea/workflows/` |
+| `dns/` | 산 도메인 분할 DNS 영역 | edge-a bind9 |
+
+## 쓰는 도구 — 모두 공식 배포판
+
+| 일 | 도구 | 카드 |
+|---|---|---|
+| 바깥 HTTPS 출구 | squid(공식 이미지 `ubuntu/squid`) | D-2 |
+| k3s 설치 · 차트 | k3s 에어갭 설치 · `config.yaml` · `registries.yaml` · 자동 설치 폴더(HelmChart) | C-2 |
+| 배포 · 클러스터 등록 | Argo CD · `argocd cluster add` · ksops(공식 이미지) | C-3 |
+| 서명 · 정책 | cosign · Kyverno `ImageValidatingPolicy` | B-7 · B-8 |
+| 덤프 사본 · 복원 검증 | 2차 `db_backup.sh`(DB편 8.9 원문 — 실제 2차에 없어 `files/db-b/root/` 에 둠) + rclone 암호화 원격(crypt) | A-7 · A-8 |
+| 키 나눠 보관(5명 중 3명) | SOPS `shamir_threshold` + age(Windows 판) | B-10 · B-13 |
+| 공인 인증서 | lego(DNS-01, Route 53) | D-5 |
+| CA · 인증서 | openssl | B-3 |
+| 패키지 저장소 | Gitea 패키지(generic · helm) API | B-15 · 4.8 |
+| DB 승격 | Ansible 플레이북(`files/db-b/root/opt/dr-promote/`) — 순서가 길어 플레이북으로 둔다 | A-10 |
+| 되돌리기 | 2차 `db_backup.sh` · rclone(`restore-read` 프로필) · 2차 적재 절차, 복구 사이트 덤프 사본은 `db-dump-aws.{service,timer}` | A-15 · D-13 |
+
+## 3차에서 정한 이름 · 값
+
+| 무엇 | 값 |
+|---|---|
+| 산 도메인 | `nube.it.kr`(가비아에서 구매 예정 + Route 53 NS 위임) — 앱은 `<앱>.nube.it.kr`, edge 의 새 이름 server 블록은 `infra/files/edge-*/root/etc/nginx/conf.d/nube.it.kr.conf` |
+| AWS 이름 | 덤프 버킷 `nube-it-kr-dr-dump` · 감사 `nube-it-kr-dr-trail` · state `nube-it-kr-dr-tfstate` · EKS `nube-dr` · KMS `alias/drs-replication` · 역할 `dump-put` `restore-read` `drs-agent-install` `ecr-push` `acme-dns` · Roles Anywhere `netseg-internal-ca` / `onprem-servers` — 전체 표는 가이드 4.11 |
+| DB 이름 | `db-pg.test.internal`(→ 192.168.50.13) · `db-maria.test.internal`(→ 192.168.50.11) |
+| 복구 VPC 대역 | `10.80.0.0/16` |
+| 새 통신 | 69 프록시 3128 · 70 허브 → itam 6443 · 71 DRS 1500 · 72 ghcr 캐시 5004 · 73 db-b → nfs-srv 2049(2차 최종판 마지막이 68) — 근거는 망분리 정책 기술문서 3차판 |
+| gw | 포워드 프록시 `192.168.40.15:3128` · 캐시 5004 = ghcr.io · 미러 경로 `/rocky-vault/` |
+| DRS 시험 VM | `192.168.50.23`(A-2 시험 뒤 지운다) |
+| nfs-srv 덤프 자리 | `192.168.60.11:/srv/nfs/db-dump` |
+| 승인 · 키 | 팀원 5명 중 3명 |
+| 판 | k3s v1.36.5+k3s1 · MetalLB 차트 0.16.1 · Argo CD 차트 10.10.0(v3.5.4) · Kyverno 차트 3.9.1(v1.19.1) · ksops 4.5.1 · cosign 3.1.3 · age 1.3.2 · sops 3.13.3 · rclone 1.75.1 · lego 5.5.2 · aws_signing_helper 1.8.5 · trivy 0.75.0 · docker CLI 29.8.2 |
+
+## 로컬에서 확인한 것(2026-10-08)
+
+| 무엇 | 결과 |
+|---|---|
+| squid 허용 목록(공식 이미지) | 허용 도메인 200, 그 밖 · 다른 출발지 · 평문 403 |
+| Kyverno 두 서명(k3d + cosign 3.1.3) | 서명 없음 · CI 만 거부, 둘 다 허용. cosign 3 은 `--new-bundle-format=false` 가 있어야 Kyverno 가 읽는다 |
+| Keycloak 무중단(k3d + MariaDB) | 재배포 150초 동안 707건 성공 · 실패 0 |
+| 승격 플레이북(PG 주 · 대기 + MariaDB GTID 복제본) | 두 번 실행 실패 0 — 승격 · 쓰기 · 데이터 유지 |
+| 되돌리기(2026-10-08 — 같은 구성으로 재해 흉내) | 승격(컨테이너 이름을 2차와 같게) 실패 0 → 2차 `db_backup.sh` 원문 종료 0 → 기존 클러스터 덮어쓰기 · 빈 새 스택 적재 두 갈래 모두 정합 스냅숏 차이 0 |
+| MariaDB 복제 다시 받기(가이드 A-3 명령) | IO · SQL Running, 그 뒤 새 행 넘어옴 |
+| rclone 암호화 사본 | 하루 한 벌만 골라 복사 · 암호문 · `cryptcheck` 0 차이 · 복원 |
+| SOPS 5명 중 3명(Windows 판, 가이드 B-10 명령 그대로) | 3명 조합 10/10, 2명 0/10, 4명 성공, 평문 없음. 같은 파일을 Linux sops 로도 풀림 |
+| nft · compose · 영역 파일 · 매니페스트 | `nft -c` · `docker compose config` · `named-checkzone` · k3d 서버 검증 통과 |
+| 라우터 6대 정책 — 실제 패킷(2026-10-09) | 2차 네임스페이스 시험 틀(`netseg-lab.py`, 3차판 원고)로 251건 실패 0 — 통신 69 ~ 73 통과(71 은 rt-data 정책 경로 → rt-dmz masquerade), db-a 1500 · db-b 443 직접 · db-b 1501 막힘 |
+| 승격 플레이북 — 실제 db-b 배치(2026-10-08) | 스택 이름 · 볼륨 · `postgres-ko-patroni:18` · etcd systemd 를 흉내 — 두 번 실행 실패 0 |
+
+## 시험하지 못한 것
+
+2차 VM 위 적용(라우터 정책 경로 · MetalLB 주소 넘기기 · firewalld 와 k3s · k3s 자동 설치 폴더의 차트 설치), `argocd cluster add`, AWS 쪽(Roles Anywhere 임시 자격 · ECR · Route 53 · DRS · Object Lock 버킷에 rclone 쓰기), Gitea Actions 러너 위 파이프라인, lego 실제 발급.

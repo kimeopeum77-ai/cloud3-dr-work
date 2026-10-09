@@ -1,0 +1,4 @@
+# edge-a · edge-b — 공인 인증서(DNS-01). Route 53 은 전역 주소, 임시 자격은 서울 Roles Anywhere
+acme-v02.api.letsencrypt.org
+route53.amazonaws.com
+rolesanywhere.ap-northeast-2.amazonaws.com

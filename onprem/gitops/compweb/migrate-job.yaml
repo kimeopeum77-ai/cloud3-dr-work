@@ -1,0 +1,32 @@
+# 판을 바꿀 때마다 먼저 DB 마이그레이션(2차 ansible 의 alembic upgrade head 와 같다)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: compweb-migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync          # PreSync 이면 같은 앱의 compweb-env(ConfigMap)보다 먼저 돌아 실패한다
+    argocd.argoproj.io/sync-wave: "1"      # ConfigMap(웨이브 0) 다음, Deployment(웨이브 2) 앞
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      hostAliases: [{ ip: 192.168.20.12, hostnames: [wazuh.manager] }]
+      securityContext: { runAsUser: 989, runAsGroup: 986, runAsNonRoot: true, fsGroup: 986 }
+      volumes:
+        - { name: ca, hostPath: { path: /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem, type: File } }
+        - { name: backup, hostPath: { path: /var/lib/docker-data/compweb-backup, type: Directory } }
+        - { name: tmp, emptyDir: {} }
+      containers:
+        - name: migrate
+          image: compweb
+          envFrom:
+            - configMapRef: { name: compweb-env }
+            - secretRef: { name: compweb-secret }
+          volumeMounts:
+            - { name: ca, mountPath: /etc/pki/tls/certs/ca-bundle.crt, readOnly: true }
+            - { name: backup, mountPath: /mnt/backup/compweb }
+            - { name: tmp, mountPath: /tmp }
+          securityContext: { readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          command: [alembic, upgrade, head]

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0a5bbf"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a5a00"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e3aa3"/></marker></defs>
+  <rect x="20" y="95" width="230" height="230" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="135.0" y="182.125" text-anchor="middle" font-size="17" fill="#6e3aa3" font-weight="700">온프레미스(2차)</text>
+  <text x="135.0" y="211.475" text-anchor="middle" font-size="14" fill="#3a3a3f">db-b · 덤프 송신</text>
+  <text x="135.0" y="233.17499999999998" text-anchor="middle" font-size="14" fill="#3a3a3f">Gitea · 이미지 서명</text>
+  <text x="135.0" y="254.87499999999997" text-anchor="middle" font-size="14" fill="#6e6e73">gw 한 곳으로만 나감</text>
+  <rect x="330" y="10" width="310" height="50" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="485.0" y="40.25" text-anchor="middle" font-size="14" fill="#3a3a3f">GitHub — 코드 사본 · Terraform 적용</text>
+  <rect x="330" y="95" width="310" height="230" rx="14" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="485.0" y="160.425" text-anchor="middle" font-size="17" fill="#9a5a00" font-weight="700">DR 전용 계정 — 유료</text>
+  <text x="485.0" y="189.775" text-anchor="middle" font-size="14" fill="#3a3a3f">DRS 복제 서버 · 시점 스냅숏</text>
+  <text x="485.0" y="211.475" text-anchor="middle" font-size="14" fill="#3a3a3f">직접 관리하는 KMS 키</text>
+  <text x="485.0" y="233.17499999999998" text-anchor="middle" font-size="14" fill="#3a3a3f">VPC · EKS · ECR</text>
+  <text x="485.0" y="254.87499999999997" text-anchor="middle" font-size="14" fill="#3a3a3f">Terraform state · GuardDuty</text>
+  <text x="485.0" y="276.575" text-anchor="middle" font-size="14" fill="#6e6e73">재해 때: ALB · NAT · 복구 DB</text>
+  <rect x="720" y="95" width="260" height="230" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="850.0" y="171.275" text-anchor="middle" font-size="17" fill="#1f7a3d" font-weight="700">백업 · 감사 계정 — 무료</text>
+  <text x="850.0" y="200.625" text-anchor="middle" font-size="14" fill="#3a3a3f">매일 덤프</text>
+  <text x="850.0" y="222.325" text-anchor="middle" font-size="14" fill="#3a3a3f">(Object Lock 준수 모드)</text>
+  <text x="850.0" y="244.02499999999998" text-anchor="middle" font-size="14" fill="#3a3a3f">두 계정의 CloudTrail</text>
+  <text x="850.0" y="265.72499999999997" text-anchor="middle" font-size="14" fill="#6e6e73">관리자도 못 지움</text>
+  <line x1="250" y1="170" x2="328" y2="170" stroke="#0a5bbf" stroke-width="2.5" marker-end="url(#b)"/>
+  <circle cx="289" cy="150" r="14" fill="#0a5bbf"/>
+  <text x="289" y="155" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">1</text>
+  <path d="M135,325 V360 H850 V329" fill="none" stroke="#1f7a3d" stroke-width="2.5" marker-end="url(#g)"/>
+  <circle cx="490" cy="360" r="14" fill="#1f7a3d"/>
+  <text x="490" y="365" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">2</text>
+  <line x1="485" y1="60" x2="485" y2="93" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <circle cx="510" cy="77" r="14" fill="#1d1d1f"/>
+  <text x="510" y="82" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">3</text>
+  <line x1="640" y1="250" x2="718" y2="250" stroke="#9a5a00" stroke-width="2.5" marker-end="url(#o)"/>
+  <circle cx="679" cy="230" r="14" fill="#9a5a00"/>
+  <text x="679" y="235" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">4</text>
+  <text x="20" y="398" text-anchor="start" font-size="14" fill="#3a3a3f">① DRS 복제 · ECR 넣기 — gw 경유, 온프레미스 인증서로 받는 임시 자격</text>
+  <text x="20" y="420" text-anchor="start" font-size="14" fill="#3a3a3f">② 덤프 넣기만(Roles Anywhere) — 지우기 · 덮어쓰기 불가</text>
+  <text x="20" y="442" text-anchor="start" font-size="14" fill="#3a3a3f">③ Terraform 적용 — IAM 쓰기 · KMS 삭제 · DRS 설정 권한 없는 역할   ④ CloudTrail 기록</text>
+  <text x="20" y="464" text-anchor="start" font-size="14" fill="#b3261e">✕ GitHub · 복구 담당 역할은 백업 · 감사 계정에 닿지 않음 · 계정 번호는 코드에 쓰지 않고 변수로만</text>
+</svg>

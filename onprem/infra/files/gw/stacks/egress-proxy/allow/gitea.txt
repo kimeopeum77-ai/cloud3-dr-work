@@ -1,0 +1,8 @@
+# sec-1 Gitea · 러너 — ECR 넣기, GitHub 사본
+api.ecr.ap-northeast-2.amazonaws.com
+# 다음 줄의 <DR 계정> 은 계정 번호 12자리
+<DR 계정>.dkr.ecr.ap-northeast-2.amazonaws.com
+prod-ap-northeast-2-starport-layer-bucket.s3.ap-northeast-2.amazonaws.com
+sts.ap-northeast-2.amazonaws.com
+rolesanywhere.ap-northeast-2.amazonaws.com
+github.com

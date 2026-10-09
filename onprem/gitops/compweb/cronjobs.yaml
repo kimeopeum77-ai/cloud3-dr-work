@@ -1,0 +1,104 @@
+# Wazuh 판정 수집 — 매시(2차 compweb-collect.timer)
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: compweb-collect }
+spec:
+  schedule: "0 * * * *"
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          hostAliases: [{ ip: 192.168.20.12, hostnames: [wazuh.manager] }]
+          securityContext: { runAsUser: 989, runAsGroup: 986, runAsNonRoot: true, fsGroup: 986 }
+          volumes:
+            - { name: ca, hostPath: { path: /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem, type: File } }
+            - { name: backup, hostPath: { path: /var/lib/docker-data/compweb-backup, type: Directory } }
+            - { name: tmp, emptyDir: {} }
+          containers:
+            - name: collect
+              image: compweb
+              envFrom:
+                - configMapRef: { name: compweb-env }
+                - secretRef: { name: compweb-secret }
+              volumeMounts:
+                - { name: ca, mountPath: /etc/pki/tls/certs/ca-bundle.crt, readOnly: true }
+                - { name: backup, mountPath: /mnt/backup/compweb }
+                - { name: tmp, mountPath: /tmp }
+              securityContext: { readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+              command: ["python", "-m", "app.collect", "--latest"]
+---
+# 알림 — 2분마다(2차 compweb-notify.timer)
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: compweb-notify }
+spec:
+  schedule: "*/2 * * * *"
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          hostAliases: [{ ip: 192.168.20.12, hostnames: [wazuh.manager] }]
+          securityContext: { runAsUser: 989, runAsGroup: 986, runAsNonRoot: true, fsGroup: 986 }
+          volumes:
+            - { name: ca, hostPath: { path: /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem, type: File } }
+            - { name: backup, hostPath: { path: /var/lib/docker-data/compweb-backup, type: Directory } }
+            - { name: tmp, emptyDir: {} }
+          containers:
+            - name: notify
+              image: compweb
+              envFrom:
+                - configMapRef: { name: compweb-env }
+                - secretRef: { name: compweb-secret }
+              volumeMounts:
+                - { name: ca, mountPath: /etc/pki/tls/certs/ca-bundle.crt, readOnly: true }
+                - { name: backup, mountPath: /mnt/backup/compweb }
+                - { name: tmp, mountPath: /tmp }
+              securityContext: { readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+              command: ["python", "-m", "app.notify", "--flush"]
+---
+# 백업 — 매일 02:30(2차 compweb-backup.timer)
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: compweb-backup }
+spec:
+  schedule: "30 2 * * *"
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          hostAliases: [{ ip: 192.168.20.12, hostnames: [wazuh.manager] }]
+          securityContext: { runAsUser: 989, runAsGroup: 986, runAsNonRoot: true, fsGroup: 986 }
+          volumes:
+            - { name: ca, hostPath: { path: /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem, type: File } }
+            - { name: backup, hostPath: { path: /var/lib/docker-data/compweb-backup, type: Directory } }
+            - { name: tmp, emptyDir: {} }
+          containers:
+            - name: backup
+              image: compweb
+              envFrom:
+                - configMapRef: { name: compweb-env }
+                - secretRef: { name: compweb-secret }
+              volumeMounts:
+                - { name: ca, mountPath: /etc/pki/tls/certs/ca-bundle.crt, readOnly: true }
+                - { name: backup, mountPath: /mnt/backup/compweb }
+                - { name: tmp, mountPath: /tmp }
+              securityContext: { readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+              command: ["python", "-m", "app.backup"]

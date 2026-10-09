@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker>
+  </defs>
+  <!-- 나 -->
+  <rect x="10" y="40" width="150" height="110" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="85" y="88" text-anchor="middle" font-size="24" font-weight="700" fill="#1d1d1f">나</text>
+  <text x="85" y="118" text-anchor="middle" font-size="18" fill="#6e6e73">kubectl apply</text>
+  <line x1="160" y1="95" x2="228" y2="95" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <!-- k3s 묶음 -->
+  <rect x="235" y="10" width="755" height="450" rx="18" fill="none" stroke="#0a5bbf" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="975" y="40" text-anchor="end" font-size="18" font-weight="600" fill="#0a5bbf">k3s — 이 부품들이 프로그램 하나</text>
+  <!-- 제어부 -->
+  <rect x="255" y="55" width="300" height="80" rx="12" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="405" y="90" text-anchor="middle" font-size="22" font-weight="700" fill="#0a5bbf">API 서버</text>
+  <text x="405" y="118" text-anchor="middle" font-size="16" fill="#3a3a3f">모든 명령의 접수처</text>
+  <rect x="610" y="55" width="360" height="80" rx="12" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="790" y="88" text-anchor="middle" font-size="20" font-weight="700" fill="#9a5a00">기록장 — 원하는 상태</text>
+  <text x="790" y="118" text-anchor="middle" font-size="18" fill="#3a3a3f">"nginx 파드 3개, 판 1.27"</text>
+  <line x1="555" y1="95" x2="604" y2="95" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <!-- 스케줄러 · 컨트롤러 -->
+  <rect x="255" y="175" width="300" height="80" rx="12" fill="#f5f5f7" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="405" y="208" text-anchor="middle" font-size="20" font-weight="700" fill="#1d1d1f">스케줄러</text>
+  <text x="405" y="236" text-anchor="middle" font-size="16" fill="#6e6e73">새 파드를 어느 노드에?</text>
+  <rect x="610" y="175" width="360" height="80" rx="12" fill="#e8f4ec" stroke="#bfdcc8" stroke-width="2"/>
+  <text x="790" y="208" text-anchor="middle" font-size="20" font-weight="700" fill="#1f7a3d">컨트롤러들</text>
+  <text x="790" y="236" text-anchor="middle" font-size="16" fill="#3a3a3f">비교 → 맞춤 → 다시 비교(쉬지 않고 반복)</text>
+  <line x1="405" y1="135" x2="405" y2="169" stroke="#3a3a3f" stroke-width="2" marker-end="url(#a)"/>
+  <!-- 맞추기 반복: 원하는 상태 읽기 · 지금 상태 보기 · 맞추라고 지시 -->
+  <line x1="680" y1="137" x2="680" y2="170" stroke="#9a5a00" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="672" y="160" text-anchor="end" font-size="14" font-weight="600" fill="#9a5a00">원하는 상태 읽기</text>
+  <!-- 노드 -->
+  <rect x="255" y="290" width="715" height="155" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="275" y="320" font-size="18" font-weight="700" fill="#1d1d1f">노드(VM 한 대 · k3d 컨테이너 하나)</text>
+  <rect x="275" y="340" width="170" height="80" rx="10" fill="#f3ebfa" stroke="#d5bde9" stroke-width="2"/>
+  <text x="360" y="374" text-anchor="middle" font-size="19" font-weight="700" fill="#6e3aa3">kubelet</text>
+  <text x="360" y="400" text-anchor="middle" font-size="14" fill="#3a3a3f">노드의 현장 관리자</text>
+  <rect x="480" y="340" width="170" height="80" rx="10" fill="#f3ebfa" stroke="#d5bde9" stroke-width="2"/>
+  <text x="565" y="374" text-anchor="middle" font-size="19" font-weight="700" fill="#6e3aa3">containerd</text>
+  <text x="565" y="400" text-anchor="middle" font-size="14" fill="#3a3a3f">컨테이너 실행기</text>
+  <line x1="445" y1="380" x2="474" y2="380" stroke="#3a3a3f" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="650" y1="380" x2="684" y2="380" stroke="#3a3a3f" stroke-width="2" marker-end="url(#a)"/>
+  <g font-size="16" font-weight="600" text-anchor="middle" fill="#1d1d1f">
+    <rect x="690" y="345" width="80" height="70" rx="10" fill="#ffffff" stroke="#0a5bbf" stroke-width="2"/><text x="730" y="386">파드</text>
+    <rect x="782" y="345" width="80" height="70" rx="10" fill="#ffffff" stroke="#0a5bbf" stroke-width="2"/><text x="822" y="386">파드</text>
+    <rect x="874" y="345" width="80" height="70" rx="10" fill="#ffffff" stroke="#0a5bbf" stroke-width="2"/><text x="914" y="386">파드</text>
+  </g>
+  <line x1="720" y1="257" x2="720" y2="338" stroke="#1f7a3d" stroke-width="2.5" marker-end="url(#g)"/>
+  <text x="728" y="282" font-size="14" font-weight="600" fill="#1f7a3d">맞추라고 지시</text>
+  <line x1="914" y1="343" x2="914" y2="262" stroke="#6e3aa3" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="906" y="282" text-anchor="end" font-size="14" font-weight="600" fill="#6e3aa3">지금 상태 보기</text>
+  <!-- 범례 -->
+  <text x="85" y="200" text-anchor="middle" font-size="17" font-weight="600" fill="#3a3a3f">나는 '원하는</text>
+  <text x="85" y="224" text-anchor="middle" font-size="17" font-weight="600" fill="#3a3a3f">상태'만 적는다</text>
+</svg>

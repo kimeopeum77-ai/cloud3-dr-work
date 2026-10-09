@@ -1,0 +1,44 @@
+# 자체 이미지(Gitea · ECR)는 서명 두 개 — CI 키(B-7) 와 릴리스 담당자 키(B-8) — 가 모두 있어야 뜬다
+# 공식 이미지(gw 캐시로 받는 것)는 대상이 아니다. 폐쇄망이라 투명성 로그(Rekor · CT)는 보지 않는다
+# 처음에는 Audit(기록만) → B-8 시험이 끝나면 validationActions 를 [Deny] 로 바꾼다
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-own-images
+  annotations: { argocd.argoproj.io/sync-wave: "0" }
+spec:
+  validationActions: [Audit]
+  webhookConfiguration: { timeoutSeconds: 30 }
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchImageReferences:
+    - glob: "gitea.test.internal/*"                        # 온프레미스 — Gitea 레지스트리
+    - glob: "*.dkr.ecr.ap-northeast-2.amazonaws.com/*"     # 복구 사이트 — ECR(같은 다이제스트 · 같은 서명)
+  credentials:
+    providers: [amazon]                                    # ECR 에서 서명을 읽는다(Pod Identity — site-apps)
+  attestors:
+    - name: ci
+      cosign:
+        key:
+          data: |
+            -----BEGIN PUBLIC KEY-----
+            CI_PUB_KEY_BODY
+            -----END PUBLIC KEY-----
+        ctlog: { insecureIgnoreTlog: true, insecureIgnoreSCT: true }
+    - name: release
+      cosign:
+        key:
+          data: |
+            -----BEGIN PUBLIC KEY-----
+            RELEASE_PUB_KEY_BODY
+            -----END PUBLIC KEY-----
+        ctlog: { insecureIgnoreTlog: true, insecureIgnoreSCT: true }
+  validations:
+    - expression: >-
+        images.containers.map(i, verifyImageSignatures(i, [attestors.ci])).all(n, n > 0) &&
+        images.containers.map(i, verifyImageSignatures(i, [attestors.release])).all(n, n > 0)
+      message: 자체 이미지에 CI 서명과 릴리스 서명이 모두 있어야 한다

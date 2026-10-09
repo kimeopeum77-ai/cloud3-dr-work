@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 610" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0a5bbf"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a5a00"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e3aa3"/></marker></defs>
+  <rect x="10" y="20" width="170" height="120" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="95.0" y="63.25" text-anchor="middle" font-size="18" fill="#1d1d1f" font-weight="700">kubectl</text>
+  <text x="95.0" y="93.05" text-anchor="middle" font-size="14" fill="#3a3a3f">A 의 창 · 배포 역할</text>
+  <text x="95.0" y="114.75" text-anchor="middle" font-size="14" fill="#6e6e73">접근 항목으로만</text>
+  <line x1="180" y1="80" x2="226" y2="80" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="230" y="20" width="330" height="120" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="395.0" y="63.25" text-anchor="middle" font-size="18" fill="#6e3aa3" font-weight="700">EKS 제어부(AWS 가 관리)</text>
+  <text x="395.0" y="93.05" text-anchor="middle" font-size="14" fill="#3a3a3f">API 서버 · 상태 저장소 · 판 1.36</text>
+  <text x="395.0" y="114.75" text-anchor="middle" font-size="14" fill="#6e6e73">시간당 $0.10 · 우리는 서버를 안 본다</text>
+  <rect x="610" y="20" width="150" height="120" rx="14" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="685.0" y="63.25" text-anchor="middle" font-size="18" fill="#9a5a00" font-weight="700">정문 ALB</text>
+  <text x="685.0" y="93.05" text-anchor="middle" font-size="14" fill="#3a3a3f">브라우저 → 443</text>
+  <text x="685.0" y="114.75" text-anchor="middle" font-size="14" fill="#6e6e73">Terraform(A-5)</text>
+  <line x1="760" y1="80" x2="806" y2="80" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="810" y="20" width="180" height="120" rx="14" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="900.0" y="63.25" text-anchor="middle" font-size="18" fill="#9a5a00" font-weight="700">대상 그룹 web</text>
+  <text x="900.0" y="93.05" text-anchor="middle" font-size="14" fill="#3a3a3f">IP 형식 · 8443</text>
+  <text x="900.0" y="114.75" text-anchor="middle" font-size="14" fill="#6e6e73">헬스 체크 /health</text>
+  <rect x="10" y="190" width="980" height="410" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="28" y="216" text-anchor="start" font-size="16" fill="#1d1d1f" font-weight="700">우리 VPC — 앱 서브넷 2개(AZ a · c) · 파드는 EKS 클러스터 보안그룹을 단다</text>
+  <line x1="395" y1="140" x2="395" y2="238" stroke="#6e3aa3" stroke-width="2.5" marker-end="url(#p)" marker-start="url(#p)"/>
+  <text x="405" y="172" text-anchor="start" font-size="14" fill="#6e3aa3" font-weight="600">명령 · 상태</text>
+  <rect x="30" y="240" width="440" height="340" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="46" y="266" text-anchor="start" font-size="15" fill="#6e3aa3" font-weight="700">kube-system — Fargate 프로파일 system</text>
+  <rect x="50" y="285" width="195" height="100" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="147.5" y="317.97499999999997" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">CoreDNS ×2</text>
+  <text x="147.5" y="347.325" text-anchor="middle" font-size="14" fill="#3a3a3f">이름 → 주소</text>
+  <text x="147.5" y="369.025" text-anchor="middle" font-size="14" fill="#6e6e73">부가 기능(addon)</text>
+  <rect x="255" y="285" width="195" height="100" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="352.5" y="317.97499999999997" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">지표 서버</text>
+  <text x="352.5" y="347.325" text-anchor="middle" font-size="14" fill="#3a3a3f">파드 CPU · 메모리</text>
+  <text x="352.5" y="369.025" text-anchor="middle" font-size="14" fill="#6e6e73">HPA · kubectl top</text>
+  <rect x="50" y="400" width="400" height="160" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="250.0" y="441.275" text-anchor="middle" font-size="17" fill="#1f7a3d" font-weight="700">AWS Load Balancer Controller</text>
+  <text x="250.0" y="470.625" text-anchor="middle" font-size="14" fill="#3a3a3f">helm 차트 3.6.0 · 파드 1개</text>
+  <text x="250.0" y="492.325" text-anchor="middle" font-size="14" fill="#3a3a3f">TargetGroupBinding 을 보고</text>
+  <text x="250.0" y="514.025" text-anchor="middle" font-size="14" fill="#3a3a3f">파드 IP 를 대상 그룹에 넣고 뺀다</text>
+  <text x="250.0" y="535.725" text-anchor="middle" font-size="14" fill="#6e6e73">ALB 는 만들지 않는다 — 등록만</text>
+  <rect x="500" y="240" width="470" height="340" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="516" y="266" text-anchor="start" font-size="15" fill="#0a5bbf" font-weight="700">cld3 — Fargate 프로파일 app</text>
+  <rect x="520" y="290" width="210" height="120" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="625.0" y="332.97499999999997" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">웹 파드 · AZ a</text>
+  <text x="625.0" y="362.325" text-anchor="middle" font-size="14" fill="#3a3a3f">작은 VM 하나</text>
+  <text x="625.0" y="384.025" text-anchor="middle" font-size="14" fill="#6e6e73">0.5 vCPU · 1GB · 8443</text>
+  <rect x="745" y="290" width="210" height="120" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="850.0" y="332.97499999999997" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">웹 파드 · AZ c</text>
+  <text x="850.0" y="362.325" text-anchor="middle" font-size="14" fill="#3a3a3f">작은 VM 하나</text>
+  <text x="850.0" y="384.025" text-anchor="middle" font-size="14" fill="#6e6e73">0.5 vCPU · 1GB · 8443</text>
+  <rect x="520" y="425" width="435" height="135" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="536" y="465.20000000000005" text-anchor="start" font-size="14" fill="#3a3a3f">Deployment web — 수 지키기 · 롤링</text>
+  <text x="536" y="486.90000000000003" text-anchor="start" font-size="14" fill="#3a3a3f">HPA — CPU 60% 에 따라 최소 ~ 최대</text>
+  <text x="536" y="508.6" text-anchor="start" font-size="14" fill="#3a3a3f">서비스 계정 web — IRSA 로 웹 작업 역할(5.2)</text>
+  <text x="536" y="530.3000000000001" text-anchor="start" font-size="14" fill="#6e6e73">→ RDS 5432 · 엔드포인트 443 · NAT 443</text>
+  <line x1="930" y1="140" x2="860" y2="286" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="902" y="215" text-anchor="start" font-size="14" fill="#3a3a3f" font-weight="600">HTTPS 8443</text>
+  <line x1="880" y1="140" x2="640" y2="286" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <path d="M450,470 L485,470 L485,168 L840,168 L840,144" fill="none" stroke="#1f7a3d" stroke-width="2.5" marker-end="url(#g)" stroke-dasharray="6 5"/>
+  <text x="640" y="160" text-anchor="middle" font-size="14" fill="#1f7a3d" font-weight="600">파드 IP 를 대상 그룹에 등록(TargetGroupBinding)</text>
+</svg>

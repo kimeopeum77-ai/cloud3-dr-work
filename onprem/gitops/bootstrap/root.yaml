@@ -1,0 +1,13 @@
+# 허브(sec-1)에 한 번만 손으로 적용한다: sudo k3s kubectl apply -f bootstrap/root.yaml
+# 그 뒤로는 apps/ 아래가 곧 배포 목록이다(앱을 더하려면 apps/ 에 파일 하나)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: { name: root, namespace: argocd }
+spec:
+  project: default
+  source:
+    repoURL: http://192.168.20.13:3000/netseg/gitops.git
+    targetRevision: main
+    path: apps
+  destination: { server: https://kubernetes.default.svc, namespace: argocd }
+  syncPolicy: { automated: { prune: true, selfHeal: true } }

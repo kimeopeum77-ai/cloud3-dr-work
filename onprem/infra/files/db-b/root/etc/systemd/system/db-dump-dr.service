@@ -1,0 +1,16 @@
+[Unit]
+Description=매일 덤프 사본 — 2차 자정 덤프를 암호화해 nfs-srv · S3 로 (3차 A-7)
+After=network-online.target mnt-dbdump.mount
+Requires=mnt-dbdump.mount
+[Service]
+Type=oneshot
+Environment=RCLONE_CONFIG=/etc/rclone/rclone.conf AWS_PROFILE=dump-put
+Environment=HTTPS_PROXY=http://192.168.40.15:3128 NO_PROXY=.test.internal,192.168.0.0/16,127.0.0.1
+ExecStart=/usr/local/bin/rclone copy /backup dump-nfs: --max-age 26h --include "all_db_*_00*.sql.gz"
+ExecStart=/usr/local/bin/rclone copy /backup dump-s3: --max-age 26h --include "all_db_*_00*.sql.gz"
+# nfs-srv 는 8일치만 둔다(E-3). S3 는 Object Lock · 수명 주기가 정한다
+ExecStartPost=/usr/local/bin/rclone delete dump-nfs: --min-age 8d
+# nfs 사본은 암호문을 풀어 체크섬 비교 — 다르면 유닛이 실패로 끝난다(C-8)
+ExecStartPost=/usr/local/bin/rclone cryptcheck /backup dump-nfs: --max-age 26h --include "all_db_*_00*.sql.gz"
+# S3 쪽은 넣기 역할이 읽지 못한다(넣기만) — 목록의 크기로 대조(crypt 가 원본 크기에서 암호문 크기를 계산)
+ExecStartPost=/usr/local/bin/rclone check /backup dump-s3: --one-way --size-only --max-age 26h --include "all_db_*_00*.sql.gz"

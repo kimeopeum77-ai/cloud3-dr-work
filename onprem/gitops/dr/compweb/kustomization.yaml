@@ -1,0 +1,56 @@
+# 복구 사이트(EKS) 겹 — 온프레미스 정의(../../compweb)에 다른 점만 덮는다(3.5)
+# 이미지 주소(ECR, 계정 번호 포함)는 git 에 두지 않고 Argo CD 앱(site-apps)이 바꾼다
+resources: [../../compweb]
+namespace: compweb
+replicas:
+  - name: compweb
+    count: 0
+configMapGenerator:
+  - name: compweb-env
+    behavior: merge
+    literals:
+      - APP_BASE_URL=https://web.nube.it.kr
+      - OIDC_ISSUER=https://keycloak.nube.it.kr/realms/Project
+      - BACKCHANNEL_ALLOWED_IPS=127.0.0.1,10.80.0.0/23            # ALB 가 있는 공개 서브넷 — 앱이 대역을 받는 판(백채널 CIDR 지원) 이상
+  # 노드(Auto Mode)에는 호스트 CA 묶음이 없다 — 공개 루트 + netseg-ca 를 묶은 파일(C-5)
+  - name: ca-bundle
+    files: [ca-bundle.crt]
+patches:
+  - target: { kind: Service, name: compweb }
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: ClusterIP
+      - op: remove
+        path: /spec/externalTrafficPolicy
+      - op: remove
+        path: /metadata/annotations
+  # 볼륨 0 = CA 묶음(hostPath → ConfigMap), 1 = 백업 자리(hostPath → 비우기) — Deployment · Job
+  - target: { kind: Deployment|Job }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/volumes/0
+        value: { name: ca, configMap: { name: ca-bundle, items: [{ key: ca-bundle.crt, path: ca-bundle.crt }] } }
+      - op: replace
+        path: /spec/template/spec/volumes/1
+        value: { name: backup, emptyDir: {} }
+      - op: replace
+        path: /spec/template/spec/containers/0/volumeMounts/0
+        value: { name: ca, mountPath: /etc/pki/tls/certs/ca-bundle.crt, subPath: ca-bundle.crt, readOnly: true }
+  - target: { kind: CronJob }
+    patch: |-
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/volumes/0
+        value: { name: ca, configMap: { name: ca-bundle, items: [{ key: ca-bundle.crt, path: ca-bundle.crt }] } }
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/volumes/1
+        value: { name: backup, emptyDir: {} }
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/containers/0/volumeMounts/0
+        value: { name: ca, mountPath: /etc/pki/tls/certs/ca-bundle.crt, subPath: ca-bundle.crt, readOnly: true }
+  # 복구 사이트에는 Wazuh 가 없다 — 수집은 멈춘다(A-5)
+  - target: { kind: CronJob, name: compweb-collect }
+    patch: |-
+      - op: add
+        path: /spec/suspend
+        value: true

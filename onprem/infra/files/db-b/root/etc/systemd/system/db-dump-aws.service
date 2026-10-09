@@ -1,0 +1,8 @@
+[Unit]
+Description=매일 덤프 사본 — 복구 사이트 판(3차 A-10 승격 플레이북 ⑤가 켠다). S3 만 · 프록시 없이(NAT 게이트웨이)
+After=network-online.target
+[Service]
+Type=oneshot
+Environment=RCLONE_CONFIG=/etc/rclone/rclone.conf AWS_PROFILE=dump-put
+ExecStart=/usr/local/bin/rclone copy /backup dump-s3: --max-age 26h --include "all_db_*_00*.sql.gz"
+ExecStartPost=/usr/local/bin/rclone check /backup dump-s3: --one-way --size-only --max-age 26h --include "all_db_*_00*.sql.gz"   # 넣기 역할은 읽지 못한다

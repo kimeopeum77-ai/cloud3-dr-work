@@ -1,0 +1,52 @@
+variable "kubernetes_version" {
+  description = "EKS 판 — 온프레미스 k3s 와 같은 부(minor)로. null 이면 AWS 기본"
+  type        = string
+  default     = null
+}
+
+variable "admin_cidrs" {
+  description = "관리 대역 — EKS API · Keycloak /admin. D-10 의 대체 접속 대역 표"
+  type        = list(string)
+}
+
+variable "allowed_cidrs" {
+  description = "사용자 접속 허용 대역(ALB 443). 재해 때 D-11 이 바꾼다"
+  type        = list(string)
+}
+
+variable "eks_admin_principal_arns" {
+  description = "dr-admin 말고 kubectl 을 더 줄 역할 ARN(보통 비운다 — dr-admin 은 자동)"
+  type        = list(string)
+  default     = []
+}
+
+variable "apps" {
+  description = "ALB 로 내놓는 앱 — 이름(host) · 파드 포트 · 상태 확인"
+  type = map(object({
+    host        = string
+    port        = number
+    health_path = string
+    health_port = optional(number)
+  }))
+  default = {
+    keycloak = { host = "keycloak", port = 8080, health_path = "/health/ready", health_port = 9000 }
+    web      = { host = "web", port = 4180, health_path = "/health" }
+  }
+}
+
+variable "waf_enabled" {
+  type    = bool
+  default = false
+}
+
+variable "dns_switched" {
+  description = "true 면 공개 영역의 앱 이름을 ALB 로(D-11). 평소 false"
+  type        = bool
+  default     = false
+}
+
+variable "cleanroom_enabled" {
+  description = "침해 모드(3.1)일 때만 true"
+  type        = bool
+  default     = false
+}

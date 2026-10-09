@@ -1,0 +1,11 @@
+# 서비스 주소 192.168.10.13:4180 그대로(MetalLB) — edge · 라우터 규칙을 바꾸지 않는다
+apiVersion: v1
+kind: Service
+metadata:
+  name: compweb
+  annotations: { metallb.io/loadBalancerIPs: 192.168.10.13 }
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local   # 출발지(edge)를 그대로 — gunicorn forwarded-allow-ips · 백채널 허용 목록이 그대로 맞는다
+  selector: { app: compweb }
+  ports: [{ name: http, port: 4180, targetPort: http }]

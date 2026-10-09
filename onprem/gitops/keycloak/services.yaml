@@ -1,0 +1,21 @@
+# 서비스 주소 192.168.20.11:8080 그대로(MetalLB) — edge · 라우터 규칙을 바꾸지 않는다
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  annotations: { metallb.io/loadBalancerIPs: 192.168.20.11 }
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local   # 출발지(edge 192.168.40.10)를 그대로 — X-Forwarded 신뢰 판단이 바뀌지 않게
+  selector: { app: keycloak }
+  ports: [{ name: http, port: 8080, targetPort: http }]
+---
+# 두 파드가 서로를 찾는 이름(세션 캐시 공유)
+apiVersion: v1
+kind: Service
+metadata: { name: keycloak-headless }
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: { app: keycloak }
+  ports: [{ name: jgroups, port: 7800, targetPort: jgroups }]

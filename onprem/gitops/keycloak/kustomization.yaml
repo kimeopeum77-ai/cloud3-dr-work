@@ -1,0 +1,17 @@
+namespace: keycloak
+resources: [deployment.yaml, services.yaml, pdb.yaml]
+configMapGenerator:
+  - name: keycloak-env
+    options: { disableNameSuffixHash: false }
+    literals:
+      - KC_DB=mariadb
+      - KC_DB_URL=jdbc:mariadb://192.168.50.11:3306/keycloak     # MariaDB VIP(MaxScale) — 2차 그대로
+      - KC_HOSTNAME=https://keycloak.test.internal               # B-6 에서 https://keycloak.nube.it.kr 으로
+      - KC_PROXY_HEADERS=xforwarded
+      - KC_HTTP_ENABLED=true
+      - KC_HEALTH_ENABLED=true
+      - KC_CACHE=ispn
+      - KC_CACHE_STACK=kubernetes
+      - JAVA_OPTS_KC_HEAP=-Xms256m -Xmx768m
+      - JAVA_OPTS_APPEND=-Djgroups.dns.query=keycloak-headless.keycloak.svc.cluster.local
+      - TZ=Asia/Seoul

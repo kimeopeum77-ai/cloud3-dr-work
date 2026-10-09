@@ -1,0 +1,38 @@
+# k3s 가 자동으로 설치한다(3차 C-3) — 허브(sec-1)에만. 복구 사이트(EKS)와 같은 차트 · 같은 판
+# dex 는 끄고(Keycloak OIDC 직접), redis 는 docker.io 공식 이미지(gw 5000), SOPS 는 ksops(공식 이미지)로 푼다
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata: { name: argocd, namespace: kube-system }
+spec:
+  repo: http://192.168.20.13:3000/api/packages/netseg/helm
+  chart: argo-cd
+  version: 10.10.0
+  targetNamespace: argocd
+  createNamespace: true
+  valuesContent: |-
+    dex: { enabled: false }
+    redis:
+      image: { repository: docker.io/library/redis }
+    configs:
+      cm:
+        kustomize.buildOptions: --enable-alpha-plugins --enable-exec
+        url: https://argocd.nube.it.kr
+      params:
+        server.insecure: true
+    repoServer:
+      env:
+        - { name: XDG_CONFIG_HOME, value: /.config }
+        - { name: SOPS_AGE_KEY_FILE, value: /.config/sops/age/keys.txt }
+      volumes:
+        - { name: custom-tools, emptyDir: {} }
+        - { name: sops-age, secret: { secretName: sops-age } }
+      initContainers:
+        - name: install-ksops
+          image: docker.io/viaductoss/ksops:v4.5.1
+          command: ["/bin/sh", "-c"]
+          args: ["cp ksops kustomize /custom-tools/"]
+          volumeMounts: [{ mountPath: /custom-tools, name: custom-tools }]
+      volumeMounts:
+        - { mountPath: /usr/local/bin/kustomize, name: custom-tools, subPath: kustomize }
+        - { mountPath: /usr/local/bin/ksops, name: custom-tools, subPath: ksops }
+        - { mountPath: /.config/sops/age, name: sops-age }

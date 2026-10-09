@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" font-family="Pretendard TT, Pretendard, sans-serif">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a3a3f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a3d"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0a5bbf"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a5a00"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e3aa3"/></marker></defs>
+  <rect x="215" y="10" width="220" height="70" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="325.0" y="39.325" text-anchor="middle" font-size="16" fill="#1d1d1f" font-weight="700">고객 · 팀원 브라우저</text>
+  <text x="325.0" y="66.67500000000001" text-anchor="middle" font-size="13" fill="#6e6e73">HTTPS — 도메인 주소</text>
+  <rect x="450" y="10" width="190" height="70" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="545.0" y="39.325" text-anchor="middle" font-size="16" fill="#1d1d1f" font-weight="700">2차 온프레미스</text>
+  <text x="545.0" y="66.67500000000001" text-anchor="middle" font-size="13" fill="#6e6e73">테넌트 0 — 판정 보내기</text>
+  <rect x="655" y="10" width="135" height="70" rx="14" fill="#ffffff" stroke="#d2d2d7" stroke-width="2"/>
+  <text x="722.5" y="39.325" text-anchor="middle" font-size="16" fill="#1d1d1f" font-weight="700">GitHub</text>
+  <text x="722.5" y="66.67500000000001" text-anchor="middle" font-size="13" fill="#6e6e73">검사 · 적용 · 배포</text>
+  <rect x="200" y="110" width="570" height="530" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="216" y="136" text-anchor="start" font-size="16" fill="#1d1d1f" font-weight="700">서비스 계정(허브) · 서울 ap-northeast-2</text>
+  <rect x="215" y="160" width="165" height="110" rx="14" fill="#fff1e0" stroke="#f2cf9a" stroke-width="2"/>
+  <text x="297.5" y="198.25" text-anchor="middle" font-size="18" fill="#9a5a00" font-weight="700">정문</text>
+  <text x="297.5" y="228.05" text-anchor="middle" font-size="14" fill="#3a3a3f">WAF → ALB 443</text>
+  <text x="297.5" y="249.75" text-anchor="middle" font-size="14" fill="#6e6e73">로그인 · 자동 차단</text>
+  <rect x="395" y="160" width="170" height="110" rx="14" fill="#e6f0fb" stroke="#b6d0f2" stroke-width="2"/>
+  <text x="480.0" y="198.25" text-anchor="middle" font-size="18" fill="#0a5bbf" font-weight="700">웹</text>
+  <text x="480.0" y="228.05" text-anchor="middle" font-size="14" fill="#3a3a3f">EKS Fargate 파드</text>
+  <text x="480.0" y="249.75" text-anchor="middle" font-size="14" fill="#6e6e73">(스위치로 ECS)</text>
+  <rect x="580" y="160" width="170" height="110" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="665.0" y="198.25" text-anchor="middle" font-size="18" fill="#1f7a3d" font-weight="700">RDS</text>
+  <text x="665.0" y="228.05" text-anchor="middle" font-size="14" fill="#3a3a3f">PostgreSQL 18</text>
+  <text x="665.0" y="249.75" text-anchor="middle" font-size="14" fill="#6e6e73">테넌트별 RLS</text>
+  <line x1="380" y1="215" x2="391" y2="215" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="565" y1="215" x2="576" y2="215" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="215" y="300" width="105" height="100" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="267.5" y="334.25" text-anchor="middle" font-size="16" fill="#6e3aa3" font-weight="700">예약</text>
+  <text x="267.5" y="361.6" text-anchor="middle" font-size="13" fill="#3a3a3f">매일</text>
+  <text x="267.5" y="381.75" text-anchor="middle" font-size="13" fill="#3a3a3f">06:00</text>
+  <rect x="332" y="300" width="105" height="100" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="384.5" y="334.25" text-anchor="middle" font-size="16" fill="#6e3aa3" font-weight="700">SQS</text>
+  <text x="384.5" y="361.6" text-anchor="middle" font-size="13" fill="#3a3a3f">수집</text>
+  <text x="384.5" y="381.75" text-anchor="middle" font-size="13" fill="#3a3a3f">대기열</text>
+  <rect x="449" y="300" width="145" height="100" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="521.5" y="334.25" text-anchor="middle" font-size="16" fill="#6e3aa3" font-weight="700">수집 Lambda</text>
+  <text x="521.5" y="361.6" text-anchor="middle" font-size="13" fill="#3a3a3f">고객 결과 읽기</text>
+  <text x="521.5" y="381.75" text-anchor="middle" font-size="13" fill="#6e6e73">치환 → 저장</text>
+  <rect x="606" y="300" width="145" height="100" rx="14" fill="#f3ebfa" stroke="#d3bdeb" stroke-width="2"/>
+  <text x="678.5" y="334.25" text-anchor="middle" font-size="16" fill="#6e3aa3" font-weight="700">리포트 Lambda</text>
+  <text x="678.5" y="361.6" text-anchor="middle" font-size="13" fill="#3a3a3f">회차 리포트</text>
+  <text x="678.5" y="381.75" text-anchor="middle" font-size="13" fill="#6e6e73">DB 에 쓴다</text>
+  <line x1="320" y1="350" x2="328" y2="350" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="437" y1="350" x2="445" y2="350" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="594" y1="350" x2="602" y2="350" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="480" y1="270" x2="395" y2="296" stroke="#6e3aa3" stroke-width="2.5" marker-end="url(#p)" stroke-dasharray="6 5"/>
+  <text x="398" y="288" text-anchor="end" font-size="12" fill="#6e3aa3" font-weight="600">지금 수집</text>
+  <line x1="560" y1="300" x2="640" y2="274" stroke="#1f7a3d" stroke-width="2.5" marker-end="url(#g)"/>
+  <text x="640" y="292" text-anchor="start" font-size="12" fill="#1f7a3d" font-weight="600">판정 저장</text>
+  <path d="M520,400 V420 H95 V404" fill="none" stroke="#b3261e" stroke-width="2.5" marker-end="url(#r)"/>
+  <text x="360" y="438" text-anchor="middle" font-size="13" fill="#b3261e" font-weight="600">AssumeRole · 읽기만</text>
+  <rect x="215" y="455" width="535" height="165" rx="14" fill="#fafafc" stroke="#d2d2d7" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="482.5" y="509.625" text-anchor="middle" font-size="17" fill="#1d1d1f" font-weight="700">부트스트랩 — 매일 지워도 남긴다</text>
+  <text x="482.5" y="538.975" text-anchor="middle" font-size="14" fill="#3a3a3f">ECR 3 · KMS 키 2 · 비밀 2 · 치환표 cld3-map</text>
+  <text x="482.5" y="560.6750000000001" text-anchor="middle" font-size="14" fill="#3a3a3f">상태 버킷 · 증적 버킷 · 도메인 영역 · Cognito · 수집 역할</text>
+  <text x="482.5" y="582.3750000000001" text-anchor="middle" font-size="14" fill="#6e6e73">그 위의 '서비스 스택'(정문 · 웹 · RDS · 수집 · 네트워크)은 매일 세우고 지운다</text>
+  <rect x="10" y="160" width="170" height="240" rx="14" fill="#fdeceb" stroke="#f0b8b3" stroke-width="2"/>
+  <text x="95.0" y="244.375" text-anchor="middle" font-size="17" fill="#b3261e" font-weight="700">고객 계정 ×3</text>
+  <text x="95.0" y="272.175" text-anchor="middle" font-size="13" fill="#3a3a3f">역할 ReadOnlyForCld3</text>
+  <text x="95.0" y="292.325" text-anchor="middle" font-size="13" fill="#6e6e73">SecurityAudit(읽기)</text>
+  <text x="95.0" y="312.47499999999997" text-anchor="middle" font-size="13" fill="#6e6e73">외부 ID 가 맞아야</text>
+  <text x="95.0" y="332.62499999999994" text-anchor="middle" font-size="13" fill="#3a3a3f">Security Hub 결과</text>
+  <rect x="820" y="160" width="170" height="240" rx="14" fill="#e8f4ec" stroke="#a9d6b6" stroke-width="2"/>
+  <text x="905.0" y="234.29999999999998" text-anchor="middle" font-size="17" fill="#1f7a3d" font-weight="700">감시 계정</text>
+  <text x="905.0" y="262.09999999999997" text-anchor="middle" font-size="13" fill="#3a3a3f">us-east-1</text>
+  <text x="905.0" y="282.24999999999994" text-anchor="middle" font-size="13" fill="#3a3a3f">CloudTrail 기록</text>
+  <text x="905.0" y="302.3999999999999" text-anchor="middle" font-size="13" fill="#6e6e73">지울 수 없는 버킷</text>
+  <text x="905.0" y="322.5499999999999" text-anchor="middle" font-size="13" fill="#3a3a3f">/health 상태 검사</text>
+  <text x="905.0" y="342.6999999999999" text-anchor="middle" font-size="13" fill="#6e6e73">→ 메일 알람</text>
+  <line x1="770" y1="230" x2="816" y2="230" stroke="#1f7a3d" stroke-width="2.5" marker-end="url(#g)"/>
+  <line x1="816" y1="330" x2="770" y2="330" stroke="#1f7a3d" stroke-width="2.5" marker-end="url(#g)" stroke-dasharray="6 5"/>
+  <text x="795" y="222" text-anchor="middle" font-size="12" fill="#1f7a3d" font-weight="600">기록</text>
+  <text x="795" y="350" text-anchor="middle" font-size="12" fill="#1f7a3d" font-weight="600">검사</text>
+  <line x1="297" y1="80" x2="297" y2="156" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="545" y1="80" x2="340" y2="156" stroke="#3a3a3f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="520" y="104" text-anchor="start" font-size="13" fill="#3a3a3f" font-weight="600">/ingest</text>
+  <line x1="722" y1="80" x2="722" y2="106" stroke="#1f7a3d" stroke-width="2.5" marker-end="url(#g)"/>
+  <text x="732" y="100" text-anchor="start" font-size="12" fill="#1f7a3d" font-weight="600">OIDC</text>
+  <text x="500" y="652" text-anchor="middle" font-size="13" fill="#6e6e73">그림 속 숫자는 실제 값(terraform/) — 각 부분은 이 권 3 ~ 9장에서 하나씩 크게 본다</text>
+</svg>
