@@ -65,11 +65,11 @@
 | 73(파일) | site/example.tfvars | `dr-read` 프로필 | 기각 | 가이드 4.2 에 `dr-read` 프로필이 있다(기각 목록 '`dr` 프로필' 과 같은 이유) |
 | 74(파일) | dr/terraform/README.md | 저장소 변수 `EKS_ADMIN_ARNS` 없음 | 반영 | 저장소 변수 목록에 `EKS_ADMIN_ARNS`(JSON 목록) 추가 |
 | 75(파일) | Packer file 프로비저너 | 끝 `/` 없음 | 반영 | 반영 표 3번으로 고침 |
-| 71(파일) | site/main.tf EKS 공개 API | GitHub 호스트 러너(`ubuntu-latest`)가 `admin_cidrs` 밖이라 site-apps 의 kubectl · helm 이 막힘 | 보류 | **맞다** — 워크플로가 `runs-on: ubuntu-latest` 다. 자체 러너 · 러너 주소 허용 · 적용 방식 중 무엇으로 할지는 설계 결정이라 고치지 않음 |
-| 72(파일) | site/main.tf `admin_allow` 규칙 | ALB 규칙 조건 값 5개 제한 — `admin_cidrs` 4개 이상이면 실패 | 보류 | **맞다** — host 1 + path 1 + source_ip N. D-10 표는 사람마다 `/32` 하나라 5명이면 7개로 넘친다. 규칙을 대역별로 나누는 구조 변경이라 고치지 않음(검증만 넣으면 재해 때 표를 다 못 넣는다) |
-| 78 · 79(파일) | sec-1 · itam-node `kyverno.yaml` | `test.image.registry: ghcr.io` 로 busybox 경로가 틀어짐 | 보류 | 차트 판의 test 이미지 기본값을 확인해야 한다. `helm test` 때만 쓰여 설치에는 영향이 없다 |
+| 71(파일) | site/main.tf EKS 공개 API | GitHub 호스트 러너(`ubuntu-latest`)가 `admin_cidrs` 밖이라 site-apps 의 kubectl · helm 이 막힘 | 보류 → PR #2 | **맞다** — 워크플로가 `runs-on: ubuntu-latest` 다. 자체 러너 · 러너 주소 허용 · 적용 방식 중 무엇으로 할지는 설계 결정이라 고치지 않음 — 표준 권고대로 kimeopeum77-ai/cloud3-dr-work#2(초안)에서 고침 |
+| 72(파일) | site/main.tf `admin_allow` 규칙 | ALB 규칙 조건 값 5개 제한 — `admin_cidrs` 4개 이상이면 실패 | 보류 → PR #2 | **맞다** — host 1 + path 1 + source_ip N. D-10 표는 사람마다 `/32` 하나라 5명이면 7개로 넘친다. 규칙을 대역별로 나누는 구조 변경이라 고치지 않음(검증만 넣으면 재해 때 표를 다 못 넣는다) — 표준 권고대로 kimeopeum77-ai/cloud3-dr-work#2(초안)에서 고침 |
+| 78 · 79(파일) | sec-1 · itam-node `kyverno.yaml` | `test.image.registry: ghcr.io` 로 busybox 경로가 틀어짐 | 기각 | 차트 3.9.1 의 test 이미지 기본값이 이미 `ghcr.io/kyverno/readiness-checker`(busybox 아님) — 덮어쓰기는 기본값과 같고 `latest` · `v1.19.1` 모두 ghcr.io 에 있다. `helm test` 에만 쓰인다(reportsServer 꺼짐) |
 | 80(파일) | itam-node k3s `config.yaml` | `tls-san` 에 서비스 주소 없음 | 기각 | 허브는 `https://192.168.10.21:6443` 으로 붙는다(C-3 ② · 통신 70) — SAN 에 있다 |
-| 83(파일) | gw `squid.conf` | `pid_filename /run/squid/squid.pid` 디렉터리 | 보류 | 다이제스트로 고정한 ubuntu/squid 이미지에 `/run/squid` 가 있는지 실제 기동으로 확인해야 한다 |
+| 83(파일) | gw `squid.conf` | `pid_filename /run/squid/squid.pid` 디렉터리 | 기각 | 고정한 ubuntu/squid 이미지 층에 `/run/squid`(proxy:proxy 0755, 패키지 tmpfiles)가 들어 있고 compose 는 `/run` 에 tmpfs 를 붙이지 않는다 — pid 파일을 쓸 수 있다 |
 
 ## 건수
 
@@ -77,7 +77,7 @@
 |---|---|
 | 반영 | 35 (반영 표 3 · 7 · 17 번과 겹치는 3건 포함) |
 | 이미 | 8 |
-| 기각 | 14 |
-| 보류 | 6 |
+| 기각 | 16 |
+| 보류 | 4 (그중 2건은 PR #2 에서 고침) |
 
-보류 중 **71 · 72 는 지적이 맞고 재해 당일 실패로 이어질 수 있어** 결정 대기로 올릴 것을 권한다.
+보류 중 **71 · 72 는 지적이 맞아** 표준 권고대로 kimeopeum77-ai/cloud3-dr-work#2(초안)에서 고쳤다. 78 · 79 · 83 은 공개 자료(차트 소스 · 이미지 층)로 확인해 기각으로 바꿨다.
