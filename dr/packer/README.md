@@ -6,7 +6,7 @@
 |---|---|
 | `golden-db.pkr.hcl` | 빌더 둘(AWS `amazon-ebs` · VMware `vmware-iso`)과 같은 설치 절차 |
 | `ks.pkrtpl.hcl` | VMware 무인 설치(kickstart) — 빌드 때 `build_password` 를 넣어 내보낸다 |
-| `.github/workflows/build.yml` | AMI 빌드(매월 1일 · 손으로), 이미지 빌드 전용 역할 `gh-image-build`, AMI 최근 3개만 남김 |
+| `.github/workflows/build.yml` | AMI 빌드(매월 2일 03:00 KST · 손으로), 이미지 빌드 전용 역할 `gh-image-build`, AMI 최근 3개만 남김 |
 
 ## 이미지에 들어가는 것
 
