@@ -5,20 +5,21 @@ variable "state_bucket" {
 }
 
 variable "github_org" {
-  type    = string
-  default = "nube-dr"
+  description = "GitHub 계정(조직) — OIDC 신뢰의 sub 에 들어간다"
+  type        = string
+  default     = "kimeopeum77-ai"
 }
 
 variable "tf_repo" {
-  description = "이 Terraform 의 GitHub 사본 저장소"
+  description = "이 Terraform 이 든 GitHub 저장소(모노레포 — 워크플로는 루트 .github/workflows/dr-site.yml)"
   type        = string
-  default     = "dr-terraform"
+  default     = "cloud3-dr-work"
 }
 
 variable "image_repo" {
-  description = "골든 이미지(Packer) 저장소"
+  description = "골든 이미지(Packer) 저장소 — 같은 모노레포(루트 .github/workflows/dr-image.yml)"
   type        = string
-  default     = "golden-image"
+  default     = "cloud3-dr-work"
 }
 
 variable "budget_limit_usd" {
