@@ -213,7 +213,7 @@ resource "aws_rolesanywhere_trust_anchor" "ca" {
   enabled = true
   source {
     source_type = "CERTIFICATE_BUNDLE"
-    source_data { x509_certificate_data = file(var.ca_cert_file) }
+    source_data { x509_certificate_data = replace(file(var.ca_cert_file), "\r\n", "\n") } # Windows CRLF → AWS 저장 형식(LF)
   }
 }
 
