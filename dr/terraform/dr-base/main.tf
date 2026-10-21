@@ -34,7 +34,10 @@ resource "aws_iam_role_policy" "kms_admin" {
       { Effect = "Allow", Resource = aws_kms_key.drs.arn, Action = [
         "kms:DescribeKey", "kms:EnableKey", "kms:DisableKey", "kms:ScheduleKeyDeletion",
         "kms:CancelKeyDeletion", "kms:PutKeyPolicy", "kms:TagResource",
+        "kms:GetKeyPolicy", "kms:GetKeyRotationStatus", "kms:ListResourceTags", "kms:ListKeyPolicies",
       ] },
+      # 콘솔 키 목록 화면 — 목록 조회는 리소스 단위로 제한할 수 없다(키 내용 · 사용 권한 아님)
+      { Effect = "Allow", Resource = "*", Action = ["kms:ListKeys", "kms:ListAliases"] },
     ]
   })
 }
