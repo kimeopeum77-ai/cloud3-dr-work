@@ -26,8 +26,8 @@ run "plan_cold" {
     error_message = "대상 그룹 둘"
   }
   assert {
-    condition     = alltrue([for t in aws_lb_target_group.app : contains(keys(t.tags), "eks:eks-cluster-name")])
-    error_message = "Auto Mode TargetGroupBinding 이 다루도록 대상 그룹에 eks:eks-cluster-name 태그"
+    condition     = alltrue([for t in aws_lb_target_group.app : !contains(keys(coalesce(t.tags, {})), "eks:eks-cluster-name")])
+    error_message = "Terraform 이 만든 대상 그룹에는 Auto Mode 소유 태그를 붙이지 않는다"
   }
   assert {
     condition     = module.eks.oidc_provider_arn == null

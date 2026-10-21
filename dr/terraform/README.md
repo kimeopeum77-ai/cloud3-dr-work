@@ -47,7 +47,7 @@ cd site && terraform init -backend-config="profile=dr-read" && terraform plan -l
 
 - **공개 영역 지우기 거부는 dr-base 가 붙인다**(`gh-dr-apply` 의 인라인 정책 `protect-public-zone`). bootstrap-dr 의 거부는 영역 전체가 아니다 — site 가 사설 영역 `test.internal` 을 그날 지워야 하기 때문.
 - **EKS 는 IRSA 를 만들지 않는다**(`enable_irsa = false`) — OIDC 공급자는 IAM 쓰기라 `gh-dr-apply` 가 못 만든다. 파드 자격은 Pod Identity 만.
-- **대상 그룹에 `eks:eks-cluster-name` 태그** — Auto Mode 의 TargetGroupBinding 은 이 태그가 붙은 대상 그룹만 다룬다.
+- **대상 그룹에 `eks:eks-cluster-name` 태그를 붙이지 않는다** — TargetGroupBinding 이 쓰는 대상 등록 · 해제 · 상태 조회는 태그 조건이 없다(관리형 정책 원문 확인). 붙이면 Auto Mode 가 Terraform 의 대상 그룹을 고칠 수 있게 된다.
 - **site-apps 를 지울 때 Kyverno 가 마지막** — 이름공간 · TGB 가 Kyverno 에 기대게(`depends_on`) 해, 실패 시 거부 웹훅이 남아 지우기를 막지 않게 한다.
 - **흐름 로그** — 스테이징 · 복구 · 클린룸 VPC 모두 감사 버킷 `flow/` 로(C-8). 감사 버킷의 객체는 누구도 지울 수 없다(버킷 정책 `NoDelete`, 수명 주기 180일만).
 - **`kms-key-admin` 은 `kms_admin_users`(dr-base 변수)에 적은 IAM 사용자만 MFA 로 맡는다** — `dr-admin` 역할 세션으로는 못 맡는다. 단 AdministratorAccess 는 역할 신뢰 정책 자체를 바꿀 수 있어, 완전한 분리는 Organizations SCP 가 있어야 한다(지금은 경보로 본다).
@@ -62,6 +62,21 @@ cd site && terraform init -backend-config="profile=dr-read" && terraform plan -l
 | `terraform test`(가짜 공급자로 plan) | bootstrap 1 · backup 2(평소 · 되돌리기 켬) · dr-base 1 · site 3(평소 · 재해 · 관리 대역 7개) · site-apps 1 — 모두 통과. 대상 그룹 태그 · IRSA 없음 · 흐름 로그 · 공개 영역 보호 · 저장소 비밀 없음(토큰 없을 때)도 본다 |
 | 복구 사이트 겹(gitops `dr/`) | kustomize 빌드 — 서비스 ClusterIP · 0 개, CA 묶음 ConfigMap, 수집 CronJob 멈춤(2026-10-08) |
 | Kyverno 정책 `credentials.providers: [amazon]` | Kyverno 3.9.1 CRD 스키마에 있음(2026-10-08) |
+
+## AWS 읽기 전용 확인(2026-10-21, DR 계정 · 아무것도 만들지 않음)
+
+| 무엇 | 결과 |
+|---|---|
+| 계정 상태 | 이 구성은 아직 한 번도 적용되지 않았다 — state 버킷 · 역할 · 영역 · KMS · EKS 모두 없음(기본 VPC · 예산 2개만) |
+| `bootstrap-dr` 실제 plan | 오류 없음 — 24개 생성 |
+| `dr-base` 실제 plan | 오류 없음 — 58개 생성 |
+| `site` 실제 plan | dr-base · bootstrap-dr 가 만들 역할 3개 · 공개 영역이 없어서만 실패(순서대로면 정상) |
+| IAM Access Analyzer | 정책 25개(ARN 은 예상 값으로 채워 렌더) — 오류 · 보안 경고 0. `gh-dr-plan` 신뢰에 '브랜치를 지정하라' 경고 1건은 PR 토큰 `sub`(`repo:…:pull_request`)에 원래 브랜치가 없어서이고, 역할은 ReadOnly 라 그대로 둔다 |
+| 참조 이름 | 관리형 정책 13개 · EKS 접근 정책 · ALB SSL 정책 · AZ a/c · `t3.small` 모두 있음. EKS 표준 지원 1.34 ~ 1.37(기본 1.37) |
+| DRS | 서비스 연결 역할 있음(초기화됨) — dr-base 키 정책의 선행 조건 충족 |
+| 버킷 이름 | `nube-it-kr-dr-tfstate` · `-dump` · `-trail` 모두 비어 있어 쓸 수 있음 |
+| Helm 차트 | kyverno 3.9.1 · argo-cd 10.10.0 · argocd-apps 2.0.6 저장소에 있음 |
+| **도메인 `nube.it.kr`** | **공개 DNS 에 없음(NXDOMAIN, `.kr` 에 위임 없음)** — dr-base 적용 뒤 등록처에 출력 `public_zone_name_servers` 4개를 넣어야 site 의 ACM 검증 · edge 의 lego 가 된다 |
 
 ## 시험하지 못한 것
 

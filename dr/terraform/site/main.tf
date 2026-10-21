@@ -240,8 +240,8 @@ resource "aws_lb_target_group" "app" {
   protocol    = "HTTP"
   target_type = "ip"
   vpc_id      = module.vpc.vpc_id
-  # EKS Auto Mode 의 TargetGroupBinding 은 이 태그가 붙은 대상 그룹만 다룬다(AmazonEKSLoadBalancingPolicy 조건)
-  tags = { "eks:eks-cluster-name" = module.eks.cluster_name }
+  # eks:eks-cluster-name 태그는 붙이지 않는다 — 대상 등록 · 해제 · 상태 조회는 태그 조건이 없고(AmazonEKSLoadBalancingPolicy ·
+  # AmazonEKSClusterPolicy, 2026-10-21 확인), 붙이면 Auto Mode 가 이 대상 그룹을 고칠 수 있게 된다(ModifyTargetGroup 만 태그 조건)
   health_check {
     path    = each.value.health_path
     port    = each.value.health_port != null ? tostring(each.value.health_port) : "traffic-port"
