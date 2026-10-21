@@ -1,0 +1,21 @@
+# 이미지 받는 곳(3차 C-2 · D-14) — k3s 가 시작할 때 읽는다. 이 파일은 0600
+# 공식 이미지는 gw 캐시(5000 docker.io · 5001 quay.io · 5004 ghcr.io), 자체 이미지는 Gitea
+mirrors:
+  docker.io:
+    endpoint: ["https://gw.test.internal:5000"]
+  quay.io:
+    endpoint: ["https://gw.test.internal:5001"]
+  ghcr.io:
+    endpoint: ["https://gw.test.internal:5004"]
+configs:
+  "gw.test.internal:5000":
+    tls: { ca_file: /etc/pki/ca-trust/source/anchors/registry-ca.crt }
+  "gw.test.internal:5001":
+    tls: { ca_file: /etc/pki/ca-trust/source/anchors/registry-ca.crt }
+  "gw.test.internal:5004":
+    tls: { ca_file: /etc/pki/ca-trust/source/anchors/registry-ca.crt }
+  "gitea.test.internal":
+    tls: { ca_file: /etc/pki/ca-trust/source/anchors/web-ca.crt }
+    auth:
+      username: pull
+      password: GITEA_PULL_PASSWORD   # Gitea 받기 계정 — 머신에서 채운다

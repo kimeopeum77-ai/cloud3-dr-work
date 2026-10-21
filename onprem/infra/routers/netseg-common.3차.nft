@@ -4,8 +4,9 @@
 
     # 69 바깥 HTTPS 프록시(3차 D-2) — db-b · DRS 시험 VM(.23, A-2 뒤 지움) · Gitea · 러너(sec-1 머신 주소) · Grafana → gw 3128
     ip saddr { 192.168.50.22, 192.168.50.23, 192.168.20.13, 192.168.20.21, 192.168.30.15 } ip daddr 192.168.40.15 tcp dport 3128 accept
-    # 70 Argo CD 허브 → itam-node k3s API(3차 D-4) — 허브 파드는 sec-1 서비스 주소 .20.11 로 나간다
-    ip saddr 192.168.20.11 ip daddr 192.168.10.21 tcp dport 6443 accept
+    # 70 Argo CD 허브 → itam k3s API(3차 D-4) — 허브 파드는 sec-1 서비스 주소 .20.11 로 나간다
+    # itam k3s 는 3노드(itam-1 · 2 · 3, 모두 server) — 등록은 .21 이지만 .21 이 죽으면 .22 · .23 으로 바꿔 붙도록 셋 다 연다
+    ip saddr 192.168.20.11 ip daddr { 192.168.10.21, 192.168.10.22, 192.168.10.23 } tcp dport 6443 accept
     # 71 DRS 복제 데이터(3차 D-2 ⑥) — db-b · 시험 VM → AWS 복제 서버 1500. rt-dmz 가 masquerade 한다
     ip saddr { 192.168.50.22, 192.168.50.23 } ip daddr != 192.168.0.0/16 tcp dport 1500 accept
     # 72 ghcr.io 이미지 캐시(3차 D-14) — 구간 → gw 5004. STORAGE 는 Docker 가 없어 뺀다(62 와 같다)
