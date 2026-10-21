@@ -19,7 +19,7 @@ run "plan_default" {
   }
 }
 run "plan_restore" {
-  command   = plan
+  command = plan
   variables { restore_read_enabled = true }
   assert {
     condition     = length(aws_iam_role.restore_read) == 1

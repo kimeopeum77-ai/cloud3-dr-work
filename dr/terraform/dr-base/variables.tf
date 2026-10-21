@@ -11,3 +11,12 @@ variable "onprem_egress_cidrs" {
 variable "alert_email" {
   type = string
 }
+
+variable "kms_admin_users" {
+  description = "kms-key-admin 역할을 맡을 IAM 사용자 이름(bootstrap-dr 의 people 중) — 자기 사용자 + MFA 로만 맡는다. dr-admin 역할 세션으로는 못 맡는다"
+  type        = list(string)
+  validation {
+    condition     = length(var.kms_admin_users) >= 1
+    error_message = "키 관리자를 한 명 이상 정한다."
+  }
+}

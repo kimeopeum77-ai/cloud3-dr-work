@@ -143,6 +143,19 @@ data "aws_iam_policy_document" "trail" {
       values   = [local.me, var.dr_account_id]
     }
   }
+
+  # 기록은 지울 수 없다 — 누구든(관리자 포함). 180일 수명 주기는 S3 자신이 지우므로 이 거부에 걸리지 않는다.
+  # Object Lock 은 기존 버킷에 켜면 되돌릴 수 없고 로그 전달과의 호환을 확인하지 못해 정책으로 막는다. 정책을 바꾸는 시도는 경보(tamper)가 본다
+  statement {
+    sid       = "NoDelete"
+    effect    = "Deny"
+    actions   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
+    resources = ["${aws_s3_bucket.trail.arn}/*"]
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+  }
 }
 
 resource "aws_s3_bucket_policy" "trail" {
@@ -289,6 +302,7 @@ resource "aws_cloudwatch_event_rule" "tamper" {
       eventName = [
         "PutObjectLockConfiguration", "PutBucketPolicy", "DeleteBucketPolicy", "PutBucketVersioning",
         "PutBucketLifecycle", "PutBucketLifecycleConfiguration", "DeleteBucketLifecycle", "DeleteBucket", "StopLogging", "DeleteTrail", "UpdateTrail",
+        "PutBucketPublicAccessBlock", "DeleteBucketPublicAccessBlock", "PutBucketEncryption", "DeleteBucketEncryption", "PutEventSelectors",
       ]
     }
   })

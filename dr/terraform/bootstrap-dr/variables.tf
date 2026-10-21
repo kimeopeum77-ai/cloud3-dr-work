@@ -1,3 +1,9 @@
+variable "state_bucket" {
+  description = "Terraform state S3 버킷 이름"
+  type        = string
+  default     = "nube-it-kr-dr-tfstate"
+}
+
 variable "github_org" {
   type    = string
   default = "nube-dr"

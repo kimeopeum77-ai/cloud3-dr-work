@@ -5,11 +5,13 @@ data "aws_caller_identity" "me" {}
 data "aws_region" "here" {}
 
 locals {
-  me     = data.aws_caller_identity.me.account_id
-  region = data.aws_region.here.region
+  me           = data.aws_caller_identity.me.account_id
+  region       = data.aws_region.here.region
+  trail_bucket = "nube-it-kr-dr-trail" # 백업 · 감사 계정(backup 루트가 이 계정의 CloudTrail · 흐름 로그 쓰기를 허용)
 }
 
 # ── KMS 키(B-9) — DRS 복제 디스크용. 삭제 예약 · 비활성은 키 관리 역할만
+# 맡을 수 있는 사람은 정해 둔 IAM 사용자(MFA)뿐 — 계정 루트에 열면 dr-admin 도 이 역할을 맡을 수 있다
 resource "aws_iam_role" "kms_admin" {
   name = "kms-key-admin"
   assume_role_policy = jsonencode({
@@ -17,7 +19,7 @@ resource "aws_iam_role" "kms_admin" {
     Statement = [{
       Effect    = "Allow"
       Action    = "sts:AssumeRole"
-      Principal = { AWS = "arn:aws:iam::${local.me}:root" }
+      Principal = { AWS = [for u in var.kms_admin_users : "arn:aws:iam::${local.me}:user/${u}"] }
       Condition = { Bool = { "aws:MultiFactorAuthPresent" = "true" } }
     }]
   })
@@ -102,6 +104,11 @@ module "staging_vpc" {
   public_subnets          = ["10.79.0.0/25"]
   map_public_ip_on_launch = true
   enable_nat_gateway      = false
+
+  # 흐름 로그(C-8) — 백업 · 감사 계정 감사 버킷의 flow/ 아래로
+  enable_flow_log           = true
+  flow_log_destination_type = "s3"
+  flow_log_destination_arn  = "arn:aws:s3:::${local.trail_bucket}/flow/"
 }
 
 resource "aws_security_group" "replication" {
@@ -182,6 +189,22 @@ resource "aws_ecr_lifecycle_policy" "compweb" {
 resource "aws_route53_zone" "public" {
   name = "nube.it.kr"
   lifecycle { prevent_destroy = true }
+}
+
+# GitHub apply 역할(bootstrap-dr)이 공개 영역만은 지우지 못하게 — 사설 영역(test.internal)은 site 가 그날 지운다
+# 역할은 bootstrap-dr 것이지만 영역 ARN 은 여기서 생기므로 여기서 붙인다
+resource "aws_iam_role_policy" "gh_apply_protect_public_zone" {
+  name = "protect-public-zone"
+  role = "gh-dr-apply"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "NeverDeletePublicZone"
+      Effect   = "Deny"
+      Action   = "route53:DeleteHostedZone"
+      Resource = aws_route53_zone.public.arn
+    }]
+  })
 }
 
 # ── Roles Anywhere(B-4) — 온프레미스 CA 를 믿고, 인증서 CN 으로 머신을 가린다
@@ -349,7 +372,7 @@ resource "aws_guardduty_detector" "this" {
 
 resource "aws_cloudtrail" "dr" {
   name                          = "dr-account"
-  s3_bucket_name                = "nube-it-kr-dr-trail" # 백업 · 감사 계정(backup 루트가 이 계정의 쓰기를 허용)
+  s3_bucket_name                = local.trail_bucket
   is_multi_region_trail         = true
   include_global_service_events = true
   enable_log_file_validation    = true

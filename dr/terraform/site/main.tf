@@ -13,8 +13,9 @@ data "aws_route53_zone" "public" {
 }
 
 locals {
-  region = data.aws_region.here.region
-  azs    = ["${local.region}a", "${local.region}c"]
+  region   = data.aws_region.here.region
+  azs      = ["${local.region}a", "${local.region}c"]
+  flow_log = "arn:aws:s3:::nube-it-kr-dr-trail/flow/" # 흐름 로그(C-8) — 백업 · 감사 계정 감사 버킷(backup 루트가 쓰기 허용)
 }
 
 # ── 복구 VPC(3.12) — 공개(ALB · NAT) · 앱(EKS 노드) · 데이터(복구 DB 서버)
@@ -37,6 +38,10 @@ module "vpc" {
 
   public_subnet_tags  = { "kubernetes.io/role/elb" = "1" }
   private_subnet_tags = { "kubernetes.io/role/internal-elb" = "1" }
+
+  enable_flow_log           = true
+  flow_log_destination_type = "s3"
+  flow_log_destination_arn  = local.flow_log
 }
 
 module "endpoints" {
@@ -61,6 +66,10 @@ module "cleanroom" {
   azs             = [local.azs[0]]
   private_subnets = ["10.81.10.0/24"]
   create_igw      = false
+
+  enable_flow_log           = true
+  flow_log_destination_type = "s3"
+  flow_log_destination_arn  = local.flow_log
 }
 
 resource "aws_security_group" "cleanroom_endpoints" {
@@ -108,6 +117,9 @@ module "eks" {
 
   create_kms_key    = false
   encryption_config = null
+
+  # IRSA(OIDC 공급자)는 IAM 쓰기라 gh-dr-apply 가 못 만든다 — Pod Identity 만 쓴다(Kyverno, site-apps)
+  enable_irsa = false
 
   # 공개 접근은 관리 대역만. GitHub 호스트 러너는 실행할 때만 자기 /32 를 더하고 끝나면 뺀다(site.yml)
   endpoint_private_access      = true
@@ -228,6 +240,8 @@ resource "aws_lb_target_group" "app" {
   protocol    = "HTTP"
   target_type = "ip"
   vpc_id      = module.vpc.vpc_id
+  # EKS Auto Mode 의 TargetGroupBinding 은 이 태그가 붙은 대상 그룹만 다룬다(AmazonEKSLoadBalancingPolicy 조건)
+  tags = { "eks:eks-cluster-name" = module.eks.cluster_name }
   health_check {
     path    = each.value.health_path
     port    = each.value.health_port != null ? tostring(each.value.health_port) : "traffic-port"

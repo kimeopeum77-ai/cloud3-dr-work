@@ -35,21 +35,34 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 
 `.github/workflows/site.yml` — PR 에서는 plan, main 에 합쳐지면 site → site-apps 를 apply, 수동 실행은 입력 `action` 으로 `apply`(기본 — 변수만 바꾼 전환 · WAF) 또는 `destroy`(site-apps → site 순서로 지운다). main 합치기는 저장소 보호 규칙으로 **승인 3명**(5명 중 3명) — GitHub 무료 플랜에서는 공개 저장소에서만 걸 수 있다(비공개면 유료 플랜). 저장소 변수: `PLAN_ROLE_ARN` · `APPLY_ROLE_ARN`(bootstrap 출력), `ADMIN_CIDRS` · `ALLOWED_CIDRS`(JSON 목록), `DNS_SWITCHED` · `WAF_ENABLED` · `CLEANROOM_ENABLED`, `EKS_ADMIN_ARNS`(JSON 목록). EKS API 는 관리 대역에만 열려 있어, 워크플로가 실행하는 동안만 러너 주소 `/32` 를 더했다가(`ci_runner_cidrs`) 끝나면 뺀다. `ADMIN_CIDRS` 는 30개까지(Keycloak `/admin` 허용 규칙을 3개씩 나눠 담는다).
 
+GitOps 저장소가 비공개면 저장소 **비밀** `GITOPS_TOKEN`(읽기 전용 · 기한 있는 토큰)을 넣는다 — site-apps 가 Argo CD 저장소 비밀을 만든다(토큰은 state 에 남는다). 공개면 비워 둔다. 워크플로는 한 번에 하나만 돈다(`concurrency`), 수동 실행 입력은 `apply` · `destroy` 중에서 고른다.
+
 `site` 는 `dr-base`(3 — D-5 · B-9)가 만든 역할 · 공개 영역을 이름으로 찾으므로 그것이 먼저 적용되어 있어야 한다. 관리자 PC 에서 plan 만 볼 때(읽기 전용 `dr-read` 는 잠금 파일을 쓰지 못한다):
 
 ```bash
 cd site && terraform init -backend-config="profile=dr-read" && terraform plan -lock=false -var-file ~/dr-tfvars/site.tfvars
 ```
 
-## 확인한 것(2026-10-08, AWS 에는 적용하지 않음)
+## 권한 · 순서에서 지킬 것
+
+- **공개 영역 지우기 거부는 dr-base 가 붙인다**(`gh-dr-apply` 의 인라인 정책 `protect-public-zone`). bootstrap-dr 의 거부는 영역 전체가 아니다 — site 가 사설 영역 `test.internal` 을 그날 지워야 하기 때문.
+- **EKS 는 IRSA 를 만들지 않는다**(`enable_irsa = false`) — OIDC 공급자는 IAM 쓰기라 `gh-dr-apply` 가 못 만든다. 파드 자격은 Pod Identity 만.
+- **대상 그룹에 `eks:eks-cluster-name` 태그** — Auto Mode 의 TargetGroupBinding 은 이 태그가 붙은 대상 그룹만 다룬다.
+- **site-apps 를 지울 때 Kyverno 가 마지막** — 이름공간 · TGB 가 Kyverno 에 기대게(`depends_on`) 해, 실패 시 거부 웹훅이 남아 지우기를 막지 않게 한다.
+- **흐름 로그** — 스테이징 · 복구 · 클린룸 VPC 모두 감사 버킷 `flow/` 로(C-8). 감사 버킷의 객체는 누구도 지울 수 없다(버킷 정책 `NoDelete`, 수명 주기 180일만).
+- **`kms-key-admin` 은 `kms_admin_users`(dr-base 변수)에 적은 IAM 사용자만 MFA 로 맡는다** — `dr-admin` 역할 세션으로는 못 맡는다. 단 AdministratorAccess 는 역할 신뢰 정책 자체를 바꿀 수 있어, 완전한 분리는 Organizations SCP 가 있어야 한다(지금은 경보로 본다).
+- `account_id`(선택)를 tfvars 에 넣으면 다른 계정에는 적용을 거부한다(`allowed_account_ids`).
+
+## 확인한 것(2026-10-21, AWS 에는 적용하지 않음)
 
 | 무엇 | 결과 |
 |---|---|
-| `terraform validate` · `fmt` | 다섯 루트 통과 |
-| `terraform test`(가짜 공급자로 plan) | bootstrap 1 · backup 2(평소 · 되돌리기 켬) · dr-base 1 · site 2(평소 · 재해) · site-apps 1 — 모두 통과 |
-| 복구 사이트 겹(gitops `dr/`) | kustomize 빌드 — 서비스 ClusterIP · 0 개, CA 묶음 ConfigMap, 수집 CronJob 멈춤 |
-| Kyverno 정책 `credentials.providers: [amazon]` | Kyverno 3.9.1 CRD 스키마에 있음 |
+| `terraform validate` · `fmt` | 다섯 루트 통과(Terraform 1.16.6) |
+| `tflint`(`.tflint.hcl` — terraform recommended + aws 0.49.0) | 다섯 루트 지적 없음 |
+| `terraform test`(가짜 공급자로 plan) | bootstrap 1 · backup 2(평소 · 되돌리기 켬) · dr-base 1 · site 3(평소 · 재해 · 관리 대역 7개) · site-apps 1 — 모두 통과. 대상 그룹 태그 · IRSA 없음 · 흐름 로그 · 공개 영역 보호 · 저장소 비밀 없음(토큰 없을 때)도 본다 |
+| 복구 사이트 겹(gitops `dr/`) | kustomize 빌드 — 서비스 ClusterIP · 0 개, CA 묶음 ConfigMap, 수집 CronJob 멈춤(2026-10-08) |
+| Kyverno 정책 `credentials.providers: [amazon]` | Kyverno 3.9.1 CRD 스키마에 있음(2026-10-08) |
 
 ## 시험하지 못한 것
 
-실제 AWS 적용 전부 — 특히 DRS 복제 설정(서비스 초기화 뒤), Roles Anywhere 의 CN 조건, EKS Auto Mode 의 TargetGroupBinding, Kyverno 의 ECR 서명 읽기(Pod Identity), 계정 사이 CloudTrail 쓰기.
+실제 AWS 적용 전부 — 특히 DRS 복제 설정(서비스 초기화 뒤), Roles Anywhere 의 CN 조건, EKS Auto Mode 의 TargetGroupBinding(대상 그룹 태그 포함), Kyverno 의 ECR 서명 읽기(Pod Identity), 계정 사이 CloudTrail · 흐름 로그 쓰기.

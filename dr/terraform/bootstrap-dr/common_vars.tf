@@ -8,3 +8,9 @@ variable "profile" {
   type        = string
   default     = null
 }
+
+variable "account_id" {
+  description = "대상 AWS 계정 ID (지정 시 다른 계정이면 apply 거부)"
+  type        = string
+  default     = null
+}

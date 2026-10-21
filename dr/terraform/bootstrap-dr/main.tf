@@ -1,11 +1,11 @@
 # DR 전용 계정 기반 — 사람이 관리자로 한 번 적용한다(3차 B-2 · D-3 · C-7). 지우지 않는다
-# 처음에는 로컬 state 로 적용하고, 끝나면 backend.hcl 로 이 버킷에 옮긴다(README)
+# 처음에는 로컬 state 로 적용하고, 끝나면 backend.tf.after 를 backend.tf 로 옮긴다(README)
 
 data "aws_caller_identity" "me" {}
 
 # ── Terraform state 버킷 — 다섯 루트가 함께 쓴다(키만 다름), S3 기본 잠금(use_lockfile)
 resource "aws_s3_bucket" "state" {
-  bucket = "nube-it-kr-dr-tfstate"
+  bucket = var.state_bucket
   lifecycle { prevent_destroy = true }
 }
 
@@ -112,10 +112,11 @@ data "aws_iam_policy_document" "gh_apply" {
     actions   = ["s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
     resources = [aws_s3_bucket.state.arn, "${aws_s3_bucket.state.arn}/site/*", "${aws_s3_bucket.state.arn}/site-apps/*"]
   }
+  # 영역 지우기는 막지 않는다 — site 가 사설 영역(test.internal)을 그날 지운다. 공개 영역만 dr-base 가 막는다(protect-public-zone)
   statement {
     sid       = "NeverFromCI"
     effect    = "Deny"
-    actions   = ["route53:DeleteHostedZone", "ec2:DeleteSnapshot", "ec2:DeregisterImage"]
+    actions   = ["ec2:DeleteSnapshot", "ec2:DeregisterImage"]
     resources = ["*"]
   }
 }
@@ -124,7 +125,6 @@ resource "aws_iam_role_policy" "gh_apply" {
   role   = aws_iam_role.gh_apply.id
   policy = data.aws_iam_policy_document.gh_apply.json
 }
-
 # 골든 이미지 빌드 전용(C-7) — 관리 평면 역할과 나눈다. 임시 EC2 · AMI 등록만
 data "aws_iam_policy_document" "gh_image_trust" {
   statement {
@@ -243,3 +243,4 @@ resource "aws_iam_role_policy_attachment" "human" {
   role       = aws_iam_role.human[each.key].name
   policy_arn = each.value
 }
+

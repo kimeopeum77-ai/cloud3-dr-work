@@ -85,7 +85,7 @@ resource "helm_release" "apps" {
   chart      = "argocd-apps"
   version    = "2.0.6"
   namespace  = "argocd"
-  depends_on = [helm_release.argocd]
+  depends_on = [helm_release.argocd, kubernetes_secret_v1.gitops_repo]
   values = [yamlencode({
     applications = { for k, a in local.apps : k => {
       namespace   = "argocd"
@@ -115,10 +115,13 @@ data "aws_lb_target_group" "app" {
   name     = "dr-${each.key}"
 }
 
+# Kyverno 에 기댄다(depends_on) — destroy 때 이것들을 먼저 지우고 Kyverno 를 마지막에 지운다.
+# Kyverno 웹훅은 실패 시 거부(Fail)라, Kyverno 가 먼저 사라지면 남은 웹훅이 이름공간 · TGB 지우기를 막는다
 resource "kubernetes_namespace_v1" "app" {
   for_each = toset([for b in var.bindings : b.namespace])
   metadata { name = each.value }
   lifecycle { ignore_changes = [metadata[0].labels, metadata[0].annotations] }
+  depends_on = [helm_release.kyverno]
 }
 
 resource "kubernetes_manifest" "tgb" {
@@ -133,5 +136,23 @@ resource "kubernetes_manifest" "tgb" {
       serviceRef     = { name = each.value.service, port = each.value.port }
     }
   }
-  depends_on = [kubernetes_namespace_v1.app]
+  depends_on = [kubernetes_namespace_v1.app, helm_release.kyverno]
+}
+
+# GitOps 저장소가 비공개일 때만 — Argo CD 저장소 비밀(토큰은 Actions 비밀 GITOPS_TOKEN → TF_VAR_gitops_repo_token).
+# 토큰은 state(암호화된 S3)에 남는다 — 저장소 읽기 전용 · 기한 있는 fine-grained 토큰을 쓴다
+resource "kubernetes_secret_v1" "gitops_repo" {
+  count = nonsensitive(try(length(var.gitops_repo_token), 0)) > 0 ? 1 : 0 # 비밀이 없으면 Actions 는 빈 문자열을 준다
+  metadata {
+    name      = "gitops-repo"
+    namespace = "argocd"
+    labels    = { "argocd.argoproj.io/secret-type" = "repository" }
+  }
+  data = {
+    type     = "git"
+    url      = var.gitops_repo_url
+    username = "x-access-token"
+    password = var.gitops_repo_token
+  }
+  depends_on = [helm_release.argocd]
 }

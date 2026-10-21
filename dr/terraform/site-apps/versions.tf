@@ -8,8 +8,9 @@ terraform {
 }
 
 provider "aws" {
-  region  = var.region
-  profile = var.profile
+  region              = var.region
+  profile             = var.profile
+  allowed_account_ids = var.account_id != null ? [var.account_id] : null
   default_tags {
     tags = { Project = "cld3-dr", ManagedBy = "terraform" }
   }

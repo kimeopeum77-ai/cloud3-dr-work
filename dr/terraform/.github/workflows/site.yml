@@ -12,7 +12,13 @@ on:
       action:
         description: "apply 또는 destroy"
         required: true
+        type: choice
+        options: [apply, destroy]
         default: apply
+# 한 번에 하나만 — 겹치면 state 잠금에서 하나가 실패하고 러너 /32 열고 닫기가 엇갈린다
+concurrency:
+  group: dr-site
+  cancel-in-progress: false
 permissions:
   id-token: write
   contents: read
@@ -24,13 +30,14 @@ env:
   TF_VAR_dns_switched: ${{ vars.DNS_SWITCHED || 'false' }}
   TF_VAR_waf_enabled: ${{ vars.WAF_ENABLED || 'false' }}
   TF_VAR_cleanroom_enabled: ${{ vars.CLEANROOM_ENABLED || 'false' }}
+  TF_VAR_gitops_repo_token: ${{ secrets.GITOPS_TOKEN }} # GitOps 저장소가 비공개일 때만 넣는다
 jobs:
   site:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: hashicorp/setup-terraform@v3
-        with: { terraform_version: 1.16.4 }
+        with: { terraform_version: 1.16.6 }
       - uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ github.event_name == 'pull_request' && vars.PLAN_ROLE_ARN || vars.APPLY_ROLE_ARN }}
@@ -55,6 +62,13 @@ jobs:
           if [ "${{ github.event_name }}" = pull_request ]; then terraform plan -input=false -lock=false
           elif [ "${{ inputs.action }}" = destroy ]; then terraform destroy -input=false -auto-approve
           else terraform apply -input=false -auto-approve; fi
+      # PR 에서는 클러스터가 없을 수 있어 site-apps 는 plan 대신 문법 · 참조만 본다
+      - name: site-apps 검사(PR)
+        if: github.event_name == 'pull_request'
+        working-directory: site-apps
+        run: |
+          terraform init -input=false -backend=false
+          terraform validate
       - name: site-apps
         if: github.event_name != 'pull_request' && inputs.action != 'destroy'
         working-directory: site-apps
