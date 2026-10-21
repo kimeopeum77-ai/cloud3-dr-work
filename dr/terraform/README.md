@@ -1,6 +1,6 @@
 # dr/terraform — 3차 재해 복구의 AWS 쪽
 
-구축 가이드(CLD-BUILD-DR) AWS 카드가 가리키는 Terraform 이다. 공식 공급자(aws 6.68 · helm 3.3 · kubernetes 3.3)와 공개 모듈(terraform-aws-modules/vpc 6.7.3 · eks 21.29.0)만 쓴다. 계정 번호는 코드에 없다 — 프로필이 계정을 정하고, 다른 계정 번호가 필요한 곳은 tfvars 로 준다.
+구축 가이드(CLD-BUILD-DR) AWS 카드가 가리키는 Terraform 이다. 공식 공급자(aws 6.68 · helm 3.3 · kubernetes 3.3)와 공개 모듈(terraform-aws-modules/vpc 6.7.3 · eks 21.29.0)만 쓴다. 계정 번호는 코드(.tf)에 없다 — 프로필이 계정을 정하고, 계정 번호 · 공인 IP 같은 실제 값은 `env/<루트>.tfvars` 에 둔다(비밀 값은 두지 않는다).
 
 ## 루트 다섯 — 순서대로
 
