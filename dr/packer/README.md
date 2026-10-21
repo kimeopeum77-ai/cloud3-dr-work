@@ -6,7 +6,7 @@
 |---|---|
 | `golden-db.pkr.hcl` | 빌더 둘(AWS `amazon-ebs` · VMware `vmware-iso`)과 같은 설치 절차 |
 | `ks.pkrtpl.hcl` | VMware 무인 설치(kickstart) — 빌드 때 `build_password` 를 넣어 내보낸다 |
-| `.github/workflows/build.yml` | AMI 빌드(매월 2일 03:00 KST · 손으로), 이미지 빌드 전용 역할 `gh-image-build`, AMI 최근 3개만 남김 |
+| 저장소 루트 `.github/workflows/dr-image.yml` | AMI 빌드(매월 2일 03:00 KST · 손으로), 이미지 빌드 전용 역할 `gh-image-build`, AMI 최근 3개만 남김 |
 
 ## 이미지에 들어가는 것
 
@@ -14,7 +14,7 @@ Rocky 9.7(9.8 로 올라가지 않게 `releasever` 고정) · SELinux 끔(온프
 
 ## 저장소
 
-GitHub `nube-dr/golden-image` 에 이 폴더 내용과 승격 플레이북 사본(`dr-promote/`, 원본 `onprem/infra/files/db-b/root/opt/dr-promote`)을 함께 둔다. 저장소 안에서는 `-var promote_dir=dr-promote` 로 빌드한다(워크플로가 그렇게 부른다). 저장소 변수 `IMAGE_ROLE_ARN` = bootstrap-dr 출력.
+GitHub `kimeopeum77-ai/cloud3-dr-work`(모노레포)의 `dr/packer/` — 워크플로는 GitHub 가 읽는 저장소 루트 `.github/workflows/dr-image.yml` 이고 `dr/packer` 에서 돈다. 승격 플레이북은 템플릿 기본값(`../../onprem/infra/files/db-b/root/opt/dr-promote`)을 그대로 쓰므로 사본을 두지 않는다. 저장소 변수 `IMAGE_ROLE_ARN`(bootstrap-dr 출력 `gh_image_role_arn`) — 없으면 워크플로가 건너뛴다. 예약 실행은 기본 브랜치(main)에서만 돈다.
 
 ## 명령
 

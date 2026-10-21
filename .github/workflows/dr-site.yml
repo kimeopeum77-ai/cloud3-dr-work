@@ -1,12 +1,13 @@
-# 복구 사이트(site · site-apps) — PR 에서는 plan, main 에 합쳐지면 apply. 합치기는 5명 중 3명 승인(저장소 보호 규칙)
-# 지우기는 수동 실행(destroy) — 그날 반드시(D-12)
+# 복구 사이트(dr/terraform 의 site · site-apps) — PR 에서는 plan, main 에 합쳐지면 apply. 합치기는 5명 중 3명 승인(저장소 보호 규칙)
+# 지우기는 수동 실행(destroy) — 그날 반드시(D-12). 모노레포(cloud3-dr-work)라 GitHub 가 읽는 루트 .github/workflows 에 둔다
+# 저장소 변수 PLAN_ROLE_ARN · APPLY_ROLE_ARN(bootstrap-dr 출력)이 없으면 건너뛴다(실패로 남기지 않는다)
 name: dr-site
 on:
   pull_request:
-    paths: ["site/**", "site-apps/**"]
+    paths: ["dr/terraform/site/**", "dr/terraform/site-apps/**", ".github/workflows/dr-site.yml"]
   push:
     branches: [main]
-    paths: ["site/**", "site-apps/**"]
+    paths: ["dr/terraform/site/**", "dr/terraform/site-apps/**", ".github/workflows/dr-site.yml"]
   workflow_dispatch:
     inputs:
       action:
@@ -33,7 +34,10 @@ env:
   TF_VAR_gitops_repo_token: ${{ secrets.GITOPS_TOKEN }} # GitOps 저장소가 비공개일 때만 넣는다
 jobs:
   site:
+    if: vars.PLAN_ROLE_ARN != '' && vars.APPLY_ROLE_ARN != ''
     runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: dr/terraform }
     steps:
       - uses: actions/checkout@v5
       - uses: hashicorp/setup-terraform@v3
@@ -56,7 +60,7 @@ jobs:
             terraform -chdir=site-apps destroy -input=false -auto-approve
           fi
       - name: site
-        working-directory: site
+        working-directory: dr/terraform/site
         run: |
           terraform init -input=false
           if [ "${{ github.event_name }}" = pull_request ]; then terraform plan -input=false -lock=false
@@ -65,19 +69,19 @@ jobs:
       # PR 에서는 클러스터가 없을 수 있어 site-apps 는 plan 대신 문법 · 참조만 본다
       - name: site-apps 검사(PR)
         if: github.event_name == 'pull_request'
-        working-directory: site-apps
+        working-directory: dr/terraform/site-apps
         run: |
           terraform init -input=false -backend=false
           terraform validate
       - name: site-apps
         if: github.event_name != 'pull_request' && inputs.action != 'destroy'
-        working-directory: site-apps
+        working-directory: dr/terraform/site-apps
         run: |
           aws eks wait cluster-active --name nube-dr
           terraform init -input=false
           terraform apply -input=false -auto-approve
       - name: 러너 주소 닫기
         if: always() && github.event_name != 'pull_request' && inputs.action != 'destroy'
-        working-directory: site
+        working-directory: dr/terraform/site
         env: { TF_VAR_ci_runner_cidrs: "[]" }
         run: terraform apply -input=false -auto-approve -target=module.eks

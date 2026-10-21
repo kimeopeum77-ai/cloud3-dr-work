@@ -1,4 +1,6 @@
-# 골든 이미지(AMI) — 매월 1일 + 손으로. 이미지 빌드 전용 역할(gh-image-build)로, 최근 3개만 남긴다(C-7)
+# 골든 이미지(AMI, dr/packer) — 매월 + 손으로. 이미지 빌드 전용 역할(gh-image-build)로, 최근 3개만 남긴다(C-7)
+# 모노레포(cloud3-dr-work)라 루트에 둔다. 승격 플레이북은 템플릿 기본값(../../onprem/…/dr-promote)을 그대로 쓴다
+# 예약 실행은 기본 브랜치(main)에서만 돈다. 저장소 변수 IMAGE_ROLE_ARN 이 없으면 건너뛴다
 name: golden-image
 on:
   schedule: [{ cron: "0 18 1 * *" }]   # 매월 2일 03:00(KST)
@@ -8,7 +10,10 @@ permissions:
   contents: read
 jobs:
   ami:
+    if: vars.IMAGE_ROLE_ARN != ''
     runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: dr/packer }
     steps:
       - uses: actions/checkout@v5
       - uses: hashicorp/setup-packer@main
@@ -17,8 +22,8 @@ jobs:
         with:
           role-to-assume: ${{ vars.IMAGE_ROLE_ARN }}
           aws-region: ap-northeast-2
-      - run: packer init . && packer validate -var promote_dir=dr-promote .
-      - run: packer build -only='amazon-ebs.*' -var promote_dir=dr-promote .
+      - run: packer init . && packer validate .
+      - run: packer build -only='amazon-ebs.*' .
       - name: 최근 3개만
         run: |
           aws ec2 describe-images --owners self --filters Name=tag:Role,Values=golden-db \
