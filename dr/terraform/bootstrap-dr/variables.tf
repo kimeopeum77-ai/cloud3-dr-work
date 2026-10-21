@@ -33,7 +33,7 @@ variable "alert_email" {
 }
 
 variable "people" {
-  description = "IAM 사용자 이름(사람마다)"
+  description = "IAM 사용자 이름(사람마다) — 기본은 만들지 않음(계정 소유자가 직접 관리)"
   type        = list(string)
-  default     = ["munjinjung", "sondooyoung", "kangsungwon", "parkseunghoon", "limsunghwan"]
+  default     = []
 }
