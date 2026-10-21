@@ -1,0 +1,15 @@
+# k3s 가 자동으로 설치한다(3차 C-2 · C-3) — 이미지는 ghcr.io(gw 5004) 한 곳에서
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata: { name: kyverno, namespace: kube-system }
+spec:
+  repo: http://192.168.20.13:3000/api/packages/netseg/helm
+  chart: kyverno
+  version: 3.9.1
+  targetNamespace: kyverno
+  createNamespace: true
+  valuesContent: |-
+    global: { image: { registry: ghcr.io } }
+    test: { image: { registry: ghcr.io } }
+    webhooksCleanup: { enabled: false }
+    admissionController: { replicas: 1 }
