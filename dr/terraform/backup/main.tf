@@ -178,7 +178,7 @@ resource "aws_rolesanywhere_trust_anchor" "ca" {
   enabled = true
   source {
     source_type = "CERTIFICATE_BUNDLE"
-    source_data { x509_certificate_data = file(var.ca_cert_file) }
+    source_data { x509_certificate_data = replace(file(var.ca_cert_file), "\r\n", "\n") } # Windows CRLF → AWS 저장 형식(LF)
   }
 }
 
@@ -313,7 +313,8 @@ resource "aws_cloudwatch_event_target" "tamper" {
   arn  = aws_sns_topic.alerts.arn
 }
 
-# ── 사람 접속(4.2) — 사람마다 IAM 사용자 + MFA. 사용자는 역할을 맡는 것만 할 수 있다
+# ── 사람 접속(4.2) — 이 계정은 소유자가 IAM 사용자를 직접 관리한다(2026-10-21 결정). 기본값 people = [] 이면
+# 사용자 · 그룹을 만들지 않고 bk-admin 역할만 둔다(계정 안의 MFA 로그인 주체가 맡는다). people 을 주면 사람마다 IAM 사용자 + MFA
 # 콘솔 비밀번호는 Terraform 이 다루지 않는다 — 관리자가 `aws iam create-login-profile --user-name <이름> --password-reset-required`
 # 로 임시 비밀번호를 주고, 각자 첫 로그인에서 바꾸고 MFA 장치를 단다
 resource "aws_iam_user" "people" {
@@ -323,17 +324,20 @@ resource "aws_iam_user" "people" {
 }
 
 resource "aws_iam_group" "people" {
-  name = "${local.role_prefix}-people"
+  count = length(var.people) > 0 ? 1 : 0
+  name  = "${local.role_prefix}-people"
 }
 
 resource "aws_iam_group_membership" "people" {
+  count = length(var.people) > 0 ? 1 : 0
   name  = "${local.role_prefix}-people"
-  group = aws_iam_group.people.name
+  group = aws_iam_group.people[0].name
   users = [for u in aws_iam_user.people : u.name]
 }
 
 resource "aws_iam_group_policy" "people" {
-  group = aws_iam_group.people.name
+  count = length(var.people) > 0 ? 1 : 0
+  group = aws_iam_group.people[0].name
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
