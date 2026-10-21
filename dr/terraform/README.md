@@ -22,8 +22,8 @@ GitHub 역할에는 IAM 쓰기가 없다 — 복구 사이트가 쓰는 역할�
 mkdir -p ~/dr-tfvars
 for r in bootstrap-dr backup dr-base site; do cp $r/example.tfvars ~/dr-tfvars/${r%-dr}.tfvars; done   # 값을 채운다(저장소 밖)
 cd bootstrap-dr
-terraform init && terraform apply -var-file ~/dr-tfvars/bootstrap.tfvars
-mv backend.tf.after backend.tf && terraform init -migrate-state -backend-config="profile=dr"   # state 를 방금 만든 버킷으로
+terraform init -backend-config="profile=dr" && terraform apply -var-file ~/dr-tfvars/bootstrap.tfvars   # 이미 적용됨(2026-10-21) — 바꿀 때만
+terraform init -migrate-state -backend-config="profile=dr"   # state 를 방금 만든 버킷으로(처음 한 번은 backend.tf 없이 적용 — 2026-10-21 적용 · 이전 끝, 저장소는 이제 backend.tf)
 cd ../backup  && terraform init -backend-config="profile=dr" && terraform apply -var-file ~/dr-tfvars/backup.tfvars
 aws drs initialize-service --profile dr --region ap-northeast-2   # dr-base 키 정책이 가리키는 DRS 서비스 연결 역할을 먼저 만든다(B-9 · D-7)
 cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply -var-file ~/dr-tfvars/dr-base.tfvars
@@ -76,7 +76,7 @@ cd site && terraform init -backend-config="profile=dr-read" && terraform plan -l
 | DRS | 서비스 연결 역할 있음(초기화됨) — dr-base 키 정책의 선행 조건 충족 |
 | 버킷 이름 | `nube-it-kr-dr-tfstate` · `-dump` · `-trail` 모두 비어 있어 쓸 수 있음 |
 | Helm 차트 | kyverno 3.9.1 · argo-cd 10.10.0 · argocd-apps 2.0.6 저장소에 있음 |
-| **도메인 `nube.it.kr`** | **공개 DNS 에 없음(NXDOMAIN, `.kr` 에 위임 없음)** — dr-base 적용 뒤 등록처에 출력 `public_zone_name_servers` 4개를 넣어야 site 의 ACM 검증 · edge 의 lego 가 된다 |
+| **도메인 `nube.it.kr`** | 2026-10-21 확인 때 공개 DNS 에 없었음(NXDOMAIN) — 같은 날 구매. dr-base 적용 뒤 등록처에 출력 `public_zone_name_servers` 4개를 넣어야 site 의 ACM 검증 · edge 의 lego 가 된다 |
 
 ## 시험하지 못한 것
 

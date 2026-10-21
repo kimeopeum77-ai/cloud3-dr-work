@@ -1,4 +1,4 @@
-# 처음 적용(로컬 state)이 끝나면 이 파일 이름을 backend.tf 로 바꾸고 terraform init -migrate-state
+# bootstrap-dr 의 state — 처음 한 번은 이 파일 없이(로컬 state) 적용한 뒤 S3 로 옮겼다(2026-10-21)
 terraform {
   backend "s3" {
     bucket       = "nube-it-kr-dr-tfstate"

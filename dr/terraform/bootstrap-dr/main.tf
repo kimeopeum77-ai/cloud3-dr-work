@@ -1,5 +1,5 @@
 # DR 전용 계정 기반 — 사람이 관리자로 한 번 적용한다(3차 B-2 · D-3 · C-7). 지우지 않는다
-# 처음에는 로컬 state 로 적용하고, 끝나면 backend.tf.after 를 backend.tf 로 옮긴다(README)
+# 처음 한 번은 로컬 state 로 적용하고 S3 로 옮겼다(README, 2026-10-21) — 지금은 backend.tf(S3)
 
 data "aws_caller_identity" "me" {}
 
