@@ -7,6 +7,7 @@
 | `infra/files/<머신>/root/` | 그 머신의 `/` 아래에 놓을 설정 파일(k3s · nft · systemd · rclone · lego · 저장소 · AWS 프로필 · 승격 플레이북) | 가이드 4.8 ⑥ — 관리자 PC 에서 `tar` 로 넘긴다(2차처럼 사람이 놓는다) |
 | `infra/files/<머신>/stacks/<이름>/` | compose 스택(gw 프록시 · 레지스트리, sec-1 러너) | 그 머신의 `/opt/stacks/<이름>/` 에 놓고 `docker compose up -d` |
 | `infra/files/itam-{1,2,3}/root/` | **itam k3s 3노드**(2026-10-21 설계 변경) — k3s `config.yaml` · `registries.yaml` · 자동 설치 차트 · firewalld 영역 · chrony · DNS | Ansible 로 뿌린다(Gitea 에 올린 뒤). 아래 'itam k3s 3노드' |
+| `db/` | DB 에 한 번 돌리는 SQL(비밀 값 없음) — itam k3s 노드 주소 계정 | 쓰기 노드에서 root 로(파일 머리말) |
 | `infra/routers/` | 라우터 공통 파일에 더할 통신 69 ~ 73 · rt-dmz NAT 한 줄 | 2차 공통편 3.6 절차(PR → `fw-release`) |
 | `gitops/` | Argo CD 가 배포하는 Keycloak · 점검 웹 · MetalLB 주소 풀 · Kyverno 정책 | 새 Gitea 저장소 `netseg/gitops`(공개, 비밀 값은 SOPS 암호문만) |
 | `ci/release.yml` | 점검 웹 이미지 빌드 · 검사 · 서명 · ECR 복사 | `web/compweb` 저장소의 `.gitea/workflows/` |
@@ -60,11 +61,20 @@ itam 구간 k3s 는 `itam-node` 한 대가 아니라 **itam-1 · itam-2 · itam-
 
 라우터 통신 70(`infra/routers/netseg-common.3차.nft`)은 허브 → 세 노드 6443 으로 넓혔다.
 
+**파드 출발지 — 노드 주소(2026-10-21 결정)**: SNAT 를 두지 않는다(단일 노드 설계의 `k3s-snat` 은 쓰지 않는다). 파드는 노드 주소 .21 ~ .23 으로 나가므로 앱 주소(.11 ~ .14)에 묶여 있던 것을 노드 주소로 넓힌다.
+
+| 무엇 | 파일 | 바꾸는 것 |
+|---|---|---|
+| 라우터 | `infra/routers/netseg-common.3차.nft` 통신 74 · 75 | 세 노드 → MaxScale 50.11:3306 · HAProxy 50.13:5432 · 5433 · Wazuh API 20.12:55000. 443(→ 40.10) · DNS · NTP · 로그는 이미 `192.168.10.0/24` 로 열려 있다 |
+| MariaDB 계정 | `db/itam-k3s-mariadb-accounts.sql` | `glpiuser` · `ocs` 를 세 노드 주소로 — 비밀번호는 앱 주소 계정의 해시를 옮긴다(파일에 비밀 없음). 쓰기 노드에서 한 번, 복제로 db-b 에 |
+| PostgreSQL | 없음 | HAProxy(50.13)가 출발지를 거르지 않고, pg_hba 는 HAProxy 주소(50.x)를 본다 — 라우터만 열면 된다(점검 웹은 SSL 필수 그대로) |
+
+모든 앱을 옮긴 뒤 2차의 앱 주소 출발지 규칙(rt-data `.11 · .12 → 3306`, `.13 · .14 → 5432 · 5433`, `.13 → 55000`)과 옛 계정(`glpiuser@.11` · `ocs@.12`)은 지운다. 같은 노드의 어느 파드든 DB 포트까지는 닿게 되므로, 앱 구분은 DB 계정 · 비밀번호가 맡는다. Wazuh(20.12) 머신 방화벽이 55000 을 .13 으로만 받는다면 그것도 넓혀야 한다(확인 못 함).
+
 **배포 순서** — 시간 · DNS(40.12 · .14 가 켜져 있어야 한다) → firewalld 영역 넣고 `firewall-cmd --reload` → 토큰 파일 → itam-1 `k3s` 켜기 → 붙은 뒤 itam-2 · 3. k3s 바이너리(v1.36.5+k3s1)는 세 노드에 이미 있다(서비스는 disabled).
 
 **아직 정하지 않은 것**
 
-- **파드 출발지 SNAT** — 단일 노드 설계는 파드가 나갈 때 출발지를 서비스 주소 192.168.10.13 으로 바꿨다(2차 원칙 5). 3노드에서는 .13 을 MetalLB 가 한 노드에서만 알리므로 다른 노드에서 나간 응답이 돌아오지 못한다 — SNAT 없이 노드 주소(.21 ~ .23)로 나가게 하고 2차 라우터 규칙(구간 → DB 등)의 출발지를 바꿀지, 출구 노드를 고정할지 정해야 한다.
 - **MetalLB 주소 · 전환** — 서비스 주소 .11(GLPI) · .12(OCS) · .13(점검 웹) · .14(NetBox)는 지금 itam-node(.24) 인터페이스에 붙어 있다. k3s 에 같은 주소를 주면 겹치므로, 앱마다 itam-node 에서 주소를 떼고 MetalLB 풀(`gitops/metallb-itam/pool.yaml`, 지금 .13 만)에 넣는 전환 순서가 필요하다.
 - **API 한 주소** — Argo CD 등록(`gitops/apps/*` 의 `destination.server`)은 .21 하나다. itam-1 이 죽어도 허브가 붙어 있게 하려면 VIP(kube-vip 등)를 둘지 정한다.
 - **자원** — 노드마다 2 vCPU · 3.5 GiB. 컨트롤 플레인(etcd) + GLPI · NetBox(+worker · redis) · OCS · 점검 웹을 올리기에 빠듯하다.
