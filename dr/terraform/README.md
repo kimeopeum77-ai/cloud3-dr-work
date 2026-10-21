@@ -76,7 +76,7 @@ cd site && terraform init -backend-config="profile=dr-read" && terraform plan -l
 | DRS | 서비스 연결 역할 있음(초기화됨) — dr-base 키 정책의 선행 조건 충족 |
 | 버킷 이름 | `nube-it-kr-dr-tfstate` · `-dump` · `-trail` 모두 비어 있어 쓸 수 있음 |
 | Helm 차트 | kyverno 3.9.1 · argo-cd 10.10.0 · argocd-apps 2.0.6 저장소에 있음 |
-| **도메인 `nube.it.kr`** | **공개 DNS 에 없음(NXDOMAIN, `.kr` 에 위임 없음)** — dr-base 적용 뒤 등록처에 출력 `public_zone_name_servers` 4개를 넣어야 site 의 ACM 검증 · edge 의 lego 가 된다 |
+| **도메인 `nube.it.kr`** | 2026-10-21 확인 때 공개 DNS 에 없었음(NXDOMAIN) — 같은 날 구매. dr-base 적용 뒤 등록처에 출력 `public_zone_name_servers` 4개를 넣어야 site 의 ACM 검증 · edge 의 lego 가 된다 |
 
 ## 시험하지 못한 것
 

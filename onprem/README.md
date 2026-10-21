@@ -32,7 +32,7 @@
 
 | 무엇 | 값 |
 |---|---|
-| 산 도메인 | `nube.it.kr`(**아직 구매 전** — 2026-10-21 공개 DNS 에 없음. 사면 Route 53 NS 위임) — 앱은 `<앱>.nube.it.kr`, edge 의 새 이름 server 블록은 `infra/files/edge-*/root/etc/nginx/conf.d/nube.it.kr.conf` |
+| 산 도메인 | `nube.it.kr`(2026-10-21 구매 — **Route 53 NS 위임은 dr-base 적용 뒤**, 출력 `public_zone_name_servers` 4개를 등록처에) — 앱은 `<앱>.nube.it.kr`, edge 의 새 이름 server 블록은 `infra/files/edge-*/root/etc/nginx/conf.d/nube.it.kr.conf` |
 | AWS 이름 | 덤프 버킷 `nube-it-kr-dr-dump` · 감사 `nube-it-kr-dr-trail` · state `nube-it-kr-dr-tfstate` · EKS `nube-dr` · KMS `alias/drs-replication` · 역할 `dump-put` `restore-read` `drs-agent-install` `ecr-push` `acme-dns` · Roles Anywhere `netseg-internal-ca` / `onprem-servers` — 전체 표는 가이드 4.11 |
 | DB 이름 | `db-pg.test.internal`(→ 192.168.50.13) · `db-maria.test.internal`(→ 192.168.50.11) |
 | 복구 VPC 대역 | `10.80.0.0/16` |

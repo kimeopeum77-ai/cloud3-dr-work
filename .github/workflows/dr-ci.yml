@@ -1,0 +1,59 @@
+# dr/terraform · dr/packer 검사 — PR 과 main 에서. AWS 자격 없이 돈다(terraform test 는 가짜 공급자)
+# fmt · validate · tflint(terraform recommended + aws 규칙, dr/terraform/.tflint.hcl) · terraform test, Packer 문법
+name: dr-ci
+on:
+  pull_request:
+    paths: ["dr/**", ".github/workflows/dr-*.yml"]
+  push:
+    branches: [main]
+    paths: ["dr/**", ".github/workflows/dr-*.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: dr-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.16.6, terraform_wrapper: false }
+      - run: terraform fmt -check -recursive -diff dr/terraform
+
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        root: [bootstrap-dr, backup, dr-base, site, site-apps]
+    defaults:
+      run: { working-directory: "dr/terraform/${{ matrix.root }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.16.6, terraform_wrapper: false }
+      - uses: terraform-linters/setup-tflint@v6
+        with: { tflint_version: v0.64.0 }
+      - name: init(백엔드 없이)
+        run: terraform init -input=false -backend=false
+      - run: terraform validate
+      - name: tflint
+        env: { GITHUB_TOKEN: "${{ github.token }}" }   # aws 규칙 플러그인 받기(호출 한도)
+        run: |
+          tflint --init --config "$GITHUB_WORKSPACE/dr/terraform/.tflint.hcl"
+          tflint --config "$GITHUB_WORKSPACE/dr/terraform/.tflint.hcl" --format compact
+      - name: terraform test(가짜 공급자)
+        run: terraform test
+
+  packer:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: dr/packer }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-packer@main
+        with: { version: 1.16.1 }
+      - run: packer fmt -check -diff .
+      - run: packer init . && packer validate -syntax-only .
