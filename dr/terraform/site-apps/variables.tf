@@ -16,3 +16,10 @@ variable "bindings" {
     web      = { namespace = "compweb", service = "compweb", port = 4180 }
   }
 }
+
+variable "gitops_repo_token" {
+  description = "GitOps 저장소가 비공개일 때만 — 읽기 전용 토큰(Actions 비밀 GITOPS_TOKEN). 공개면 null"
+  type        = string
+  default     = null
+  sensitive   = true
+}

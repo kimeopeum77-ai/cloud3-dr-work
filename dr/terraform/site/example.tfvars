@@ -6,3 +6,4 @@ kubernetes_version       = null  # 온프레미스 k3s 와 같은 부(minor)를 
 dns_switched             = false # D-11 에서 true
 waf_enabled              = false
 cleanroom_enabled        = false # 침해 모드에서 true
+# account_id = "<DR 계정 12자리>" # 넣으면 다른 계정에는 적용을 거부한다(선택)

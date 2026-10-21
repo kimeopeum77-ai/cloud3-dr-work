@@ -25,4 +25,8 @@ run "plan" {
     condition     = length(kubernetes_manifest.tgb) == 2
     error_message = "TargetGroupBinding 둘"
   }
+  assert {
+    condition     = length(kubernetes_secret_v1.gitops_repo) == 0
+    error_message = "토큰이 없으면 저장소 비밀을 만들지 않는다"
+  }
 }

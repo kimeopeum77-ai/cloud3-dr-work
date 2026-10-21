@@ -2,3 +2,14 @@
 *.tfstate*
 packer_cache/
 *.pdf
+# Terraform — 값 · 계획 · CLI 설정은 올리지 않는다(example.tfvars 만)
+*.tfvars
+*.tfvars.json
+!example.tfvars
+*tfplan*
+crash.log
+crash.*.log
+override.tf
+*_override.tf
+.terraformrc
+terraform.rc

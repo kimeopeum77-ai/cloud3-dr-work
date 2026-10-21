@@ -25,9 +25,21 @@ run "plan_cold" {
     condition     = length(aws_lb_target_group.app) == 2
     error_message = "대상 그룹 둘"
   }
+  assert {
+    condition     = alltrue([for t in aws_lb_target_group.app : !contains(keys(coalesce(t.tags, {})), "eks:eks-cluster-name")])
+    error_message = "Terraform 이 만든 대상 그룹에는 Auto Mode 소유 태그를 붙이지 않는다"
+  }
+  assert {
+    condition     = module.eks.oidc_provider_arn == null
+    error_message = "IRSA(OIDC 공급자 — IAM 쓰기)는 만들지 않는다"
+  }
+  assert {
+    condition     = module.vpc.vpc_flow_log_destination_type == "s3"
+    error_message = "복구 VPC 흐름 로그는 감사 버킷(S3)으로"
+  }
 }
 run "plan_disaster" {
-  command   = plan
+  command = plan
   variables {
     dns_switched      = true
     waf_enabled       = true
