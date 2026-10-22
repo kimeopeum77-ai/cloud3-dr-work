@@ -18,7 +18,7 @@
 | 일 | 도구 | 카드 |
 |---|---|---|
 | 바깥 HTTPS 출구 | squid(공식 이미지 `ubuntu/squid`) | D-2 |
-| k3s 설치 · 차트 | k3s 에어갭 설치 · `config.yaml` · `registries.yaml` · 자동 설치 폴더(HelmChart) | C-2 |
+| k3s 설치 · 차트 | k3s 에어갭 설치 · `config.yaml` · `registries.yaml`. itam 의 MetalLB · Kyverno 는 Argo CD 가 공식 차트로 깐다(`gitops/apps/*-chart-itam.yaml`) | C-2 |
 | 배포 · 클러스터 등록 | Argo CD · `argocd cluster add` · ksops(공식 이미지) | C-3 |
 | 서명 · 정책 | cosign · Kyverno `ImageValidatingPolicy` | B-7 · B-8 |
 | 덤프 사본 · 복원 검증 | 2차 `db_backup.sh`(DB편 8.9 원문 — 실제 2차에 없어 `files/db-b/root/` 에 둠, A-7 이 db-a · db-b 에 먼저 적용) + rclone 암호화 원격(crypt) | A-7 · A-8 |
@@ -52,7 +52,7 @@ itam 구간 k3s 는 `itam-node` 한 대가 아니라 **itam-1 · itam-2 · itam-
 |---|---|---|
 | `etc/rancher/k3s/config.yaml` | itam-1 만 `cluster-init: true`, 2 · 3 은 `server: https://192.168.10.21:6443` · `node-ip` | `token-file: /etc/rancher/k3s/cluster-token` — 토큰은 저장소에 두지 않는다(Ansible vault, 0600). `tls-san` 은 세 주소 |
 | `etc/rancher/k3s/registries.yaml` | 같다 | itam-node 것 그대로(gw 캐시 · Gitea `pull`) — `GITEA_PULL_PASSWORD` 는 배포 때 채운다 |
-| `var/lib/rancher/k3s/server/manifests/` | 같다 | Kyverno · MetalLB HelmChart — server 마다 같은 파일이어야 한다 |
+| (없음) | — | Kyverno · MetalLB 는 k3s 자동 설치 파일로 깔지 않는다 — Argo CD(`gitops/apps/*-chart-itam.yaml`) |
 | `etc/firewalld/zones/public.xml` | 같다 | SSH(192.168.10.1) · 6443(허브 192.168.20.11) · `forward`(서비스로 오는 연결이 FORWARD 로 파드까지) |
 | `etc/firewalld/zones/k3s.xml` | 같다 | **새 영역** — 출발지 세 노드만: 6443 · 2379-2380 · 10250 · 8472/udp · 7946/tcp+udp(MetalLB) |
 | `etc/firewalld/zones/trusted.xml` | 같다 | 파드 10.42/16 · 서비스 10.43/16 |

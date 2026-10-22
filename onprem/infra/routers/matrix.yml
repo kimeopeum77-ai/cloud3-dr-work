@@ -74,7 +74,7 @@ groups:
   rt_no_mon:  [rt_itam, rt_sec, rt_dmz, rt_data, rt_storage]   # Zabbix 가 같은 구간인 rt-mon 은 뺀다
   rt_no_sec:  [rt_itam, rt_mon, rt_dmz, rt_data, rt_storage]   # Wazuh · Gitea 가 같은 구간인 rt-sec 은 뺀다
   oidc:       [itam_nodes, mattermost, grafana, gitea]          # 3차 OIDC 클라이언트 6개(B-6): GLPI · 점검 웹 · NetBox(파드) · Mattermost · Grafana · Gitea
-  egress:     [db_b, drs_test, gitea, sec1, grafana]            # 바깥 HTTPS 를 프록시로 — DRS · S3 덤프 · 미러 · 러너 · CloudWatch
+  egress:     [db_b, drs_test, gitea, sec1, grafana, keycloak]  # 바깥 HTTPS 를 프록시로 — DRS · S3 덤프 · 미러 · 러너 · CloudWatch · Argo CD 차트
   drs:        [db_b, drs_test]
   internet:   ["!= 192.168.0.0/16"]
 
@@ -139,7 +139,7 @@ flows:
   # ── 백업 · DR
   - { id: 58, name: SEC → NFS 백업, from: wazuh, to: nfs, tcp: [2049], at: common }
   - { id: 73, name: 매일 덤프 사본(NFSv4), from: db_b, to: nfs, tcp: [2049], at: common, why: "3차 A-7" }
-  - { id: 69, name: 바깥 HTTPS 프록시, from: egress, to: gw, tcp: [3128], at: common, why: "3차 D-2 — DRS · Roles Anywhere · S3 덤프(db-b), 푸시 미러(Gitea), 러너(sec-1), CloudWatch(Grafana). drs_test 는 임시" }
+  - { id: 69, name: 바깥 HTTPS 프록시, from: egress, to: gw, tcp: [3128], at: common, why: "3차 D-2 — DRS · Roles Anywhere · S3 덤프(db-b), 푸시 미러(Gitea), 러너(sec-1), CloudWatch(Grafana), 공식 차트(Argo CD 허브 — sec-1 서비스 주소 20.11). drs_test 는 임시" }
 
   # ── GitOps
   - { id: 70, name: Argo CD 허브 → itam k3s API, from: keycloak, to: $ITAM_NODES, tcp: [6443], at: common, why: "3차 D-4 — 허브는 sec-1 서비스 주소로 나간다. 세 노드 모두 server" }

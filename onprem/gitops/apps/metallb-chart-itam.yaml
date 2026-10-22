@@ -1,0 +1,29 @@
+# MetalLB 차트(itam k3s) — Argo CD 가 공식 차트 저장소에서 gw 프록시(3128)로 받는다. 판은 여기서만 바꾼다
+# 이미지 quay.io/metallb/* 는 노드가 gw 캐시(5001)로 받는다. L2 만 쓰므로 FRR 은 끈다
+# 웨이브 -1 — 주소 풀(metallb-itam, 웨이브 0)보다 먼저 CRD 를 만든다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metallb-chart-itam
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  project: default
+  source:
+    repoURL: https://metallb.github.io/metallb
+    chart: metallb
+    targetRevision: 0.16.1
+    helm:
+      valuesObject:
+        frrk8s: { enabled: false }
+        speaker: { frr: { enabled: false } }
+  destination: { server: https://192.168.10.21:6443, namespace: metallb-system }
+  # CRD 변환 웹훅의 caBundle 은 MetalLB 가 스스로 채운다 — 어긋남으로 보지 않는다
+  ignoreDifferences:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      jsonPointers: [/spec/conversion/webhook/clientConfig/caBundle]
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]
+    retry: { limit: 10, backoff: { duration: 30s, factor: 2, maxDuration: 5m } }
