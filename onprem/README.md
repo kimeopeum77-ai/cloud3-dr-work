@@ -53,7 +53,7 @@ itam 구간 k3s 는 `itam-node` 한 대가 아니라 **itam-1 · itam-2 · itam-
 | `etc/rancher/k3s/config.yaml` | itam-1 만 `cluster-init: true`, 2 · 3 은 `server: https://192.168.10.21:6443` · `node-ip` | `token-file: /etc/rancher/k3s/cluster-token` — 토큰은 저장소에 두지 않는다(Ansible vault, 0600). `tls-san` 은 세 주소 |
 | `etc/rancher/k3s/registries.yaml` | 같다 | itam-node 것 그대로(gw 캐시 · Gitea `pull`) — `GITEA_PULL_PASSWORD` 는 배포 때 채운다 |
 | `var/lib/rancher/k3s/server/manifests/` | 같다 | Kyverno · MetalLB HelmChart — server 마다 같은 파일이어야 한다 |
-| `etc/firewalld/zones/public.xml` | 같다 | SSH(192.168.10.1) · 6443(허브 192.168.20.11) |
+| `etc/firewalld/zones/public.xml` | 같다 | SSH(192.168.10.1) · 6443(허브 192.168.20.11) · `forward`(서비스로 오는 연결이 FORWARD 로 파드까지) |
 | `etc/firewalld/zones/k3s.xml` | 같다 | **새 영역** — 출발지 세 노드만: 6443 · 2379-2380 · 10250 · 8472/udp · 7946/tcp+udp(MetalLB) |
 | `etc/firewalld/zones/trusted.xml` | 같다 | 파드 10.42/16 · 서비스 10.43/16 |
 | `etc/chrony.conf` | 같다 | 192.168.40.12 · .14 — 바깥 풀은 닿지 않아 지금 세 노드 다 시간 미동기 |

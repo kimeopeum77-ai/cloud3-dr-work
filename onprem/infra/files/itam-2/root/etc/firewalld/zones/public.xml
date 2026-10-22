@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- itam k3s 노드 방화벽(3노드) — 2차 기준(게이트웨이 SSH) + 3차 통신 70(Argo CD 허브 → k3s API 6443)
-     노드끼리는 k3s.xml, 파드 · 서비스 대역은 trusted.xml. 서비스 포트는 MetalLB 라 적지 않는다. 한 태그에 값 하나 -->
+     노드끼리는 k3s.xml, 파드 · 서비스 대역은 trusted.xml. 서비스 포트는 MetalLB 라 적지 않는다. 한 태그에 값 하나
+     forward: 서비스(MetalLB · NodePort)로 오는 연결은 kube-proxy 가 파드 주소로 바꿔 FORWARD 로 간다.
+     파드 쪽 장치(cni0 · flannel.1)는 기본 영역 public 이라 영역 안 전달을 켜야 통과한다(배포판 기본값과 같다).
+     누가 서비스에 오는지는 라우터 nftables 가 정한다 -->
 <zone>
   <short>Public</short>
+  <forward/>
   <rule family="ipv4">
     <source address="192.168.10.1"/>
     <service name="ssh"/>
