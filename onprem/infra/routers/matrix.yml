@@ -1,0 +1,182 @@
+# matrix.yml — 망분리 통신목록(3차). 이 파일이 원본이다
+# files/netseg-common.nft 는 tools/render.py 가 여기서 만든다 — 손으로 고치지 않는다
+#   python3 tools/render.py          공통 파일을 다시 만든다
+#   python3 tools/render.py --check  공통 파일이 이 파일과 같은지 본다(다르면 1)
+#
+# 3차 기준(2026-10-22 재설계)
+#   - itam 앱(GLPI · OCS · 점검 웹 · NetBox)은 k3s 3노드에서 돈다. 파드는 SNAT 없이 노드 주소(itam_nodes)로 나가고,
+#     바깥에서는 MetalLB 서비스 주소(.11 ~ .14 — 2차와 같은 주소)로 받는다. itam-node 는 쓰지 않는다
+#   - sec-1 k3s(Keycloak · Argo CD 허브)는 서비스 주소 .20.11 로 나간다(k3s-snat)
+#   - 번호는 2차 · 3차 문서와 같게 둔다. 합친 번호는 merged_into, 지운 번호는 retired 에 적는다
+#
+# 통신 한 건
+#   id · name · from · to · ports(proto 별) · at(판정 위치) · why
+#   at: common(라우터 공통 파일) · internet(공통 파일, 인터넷 출구 구획) · segment(구간 안 — 라우터 미경유) · local(라우터 자신 — 로컬 파일)
+#   from · to 는 hosts 의 이름, 또는 group 이름($ 로 시작하면 nft define)
+
+hosts:
+  # 백본(192.168.33.0/24)
+  admin_pcs:   [192.168.33.131, 192.168.33.133, 192.168.33.132, 192.168.33.119]   # 관리자 PC(공통편 부록 B)
+  agent_pcs:   [192.168.33.131, 192.168.33.133, 192.168.33.132, 192.168.33.119, 192.168.33.121, 192.168.33.135]
+  rt_itam:     [192.168.33.194]
+  rt_sec:      [192.168.33.237]
+  rt_mon:      [192.168.33.235]
+  rt_dmz:      [192.168.33.234]
+  rt_data:     [192.168.33.142]
+  rt_storage:  [192.168.33.238]
+  # ITAM(10)
+  glpi:        [192.168.10.11]   # MetalLB 서비스 주소
+  ocs:         [192.168.10.12]   # MetalLB 서비스 주소
+  compweb:     [192.168.10.13]   # 점검 웹 — MetalLB 서비스 주소
+  netbox:      [192.168.10.14]   # MetalLB 서비스 주소
+  itam_nodes:  [192.168.10.21, 192.168.10.22, 192.168.10.23]   # k3s 3노드 — 파드가 나가는 주소
+  # SEC(20)
+  keycloak:    [192.168.20.11]   # sec-1 k3s 서비스 주소 — Keycloak · Argo CD 허브가 나가는 주소
+  wazuh:       [192.168.20.12]
+  gitea:       [192.168.20.13]
+  sec1:        [192.168.20.21]   # sec-1 머신 주소 — Gitea Actions 러너
+  # MON(30)
+  zabbix:      [192.168.30.11]
+  mattermost:  [192.168.30.12]
+  loki:        [192.168.30.13]
+  grafana:     [192.168.30.15]
+  # DMZ(40)
+  vip:         [192.168.40.10]   # 관리·내부 VIP — edge-a · edge-b 의 nginx(keepalived)
+  edge:        [192.168.40.11, 192.168.40.13]
+  dns1:        [192.168.40.12]
+  dns2:        [192.168.40.14]
+  gw:          [192.168.40.15]   # 패키지 미러 · 이미지 캐시 · 포워드 프록시
+  # DATA(50)
+  mariadb_vip: [192.168.50.11]   # MaxScale VIP
+  mariadb_rep: [192.168.50.12]
+  pg_vip:      [192.168.50.13]   # HAProxy VIP
+  maxscale:    [192.168.50.14, 192.168.50.15]
+  mariadb_pri: [192.168.50.16]
+  pg_pri:      [192.168.50.17]
+  pg_stb:      [192.168.50.18]
+  haproxy:     [192.168.50.19, 192.168.50.20]
+  db_a:        [192.168.50.21]
+  db_b:        [192.168.50.22]
+  drs_test:    [192.168.50.23]   # DRS 시험 VM — A-2 뒤 지운다(임시)
+  # STORAGE(60)
+  nfs:         [192.168.60.11]
+  # 바깥
+  public_dns:  [1.1.1.1, 8.8.8.8]
+  vrrp:        [224.0.0.18]
+
+groups:
+  $SEGS:      [192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.40.0/24, 192.168.50.0/24, 192.168.60.0/24]
+  $DNS:       [dns1, dns2]
+  $ITAM_NODES: [itam_nodes]
+  segs_dns:   [192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24, 192.168.60.0/24, 192.168.33.0/24]   # 구간 5개(DMZ 는 같은 구간) + 백본
+  segs_img:   [192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24]   # 이미지 받는 구간 — STORAGE 는 Docker 가 없다
+  rt_no_dmz:  [rt_itam, rt_sec, rt_mon, rt_data, rt_storage]   # DNS · NTP 가 같은 구간인 rt-dmz 는 뺀다
+  rt_no_mon:  [rt_itam, rt_sec, rt_dmz, rt_data, rt_storage]   # Zabbix 가 같은 구간인 rt-mon 은 뺀다
+  rt_no_sec:  [rt_itam, rt_mon, rt_dmz, rt_data, rt_storage]   # Wazuh · Gitea 가 같은 구간인 rt-sec 은 뺀다
+  oidc:       [itam_nodes, mattermost, grafana, gitea]          # 3차 OIDC 클라이언트 6개(B-6): GLPI · 점검 웹 · NetBox(파드) · Mattermost · Grafana · Gitea
+  egress:     [db_b, drs_test, gitea, sec1, grafana]            # 바깥 HTTPS 를 프록시로 — DRS · S3 덤프 · 미러 · 러너 · CloudWatch
+  drs:        [db_b, drs_test]
+  internet:   ["!= 192.168.0.0/16"]
+
+flows:
+  # ── 관리 웹 진입(백본 → DMZ, rt-dmz 가 DNAT)
+  - { id: 2,  name: 관리 웹 접근, from: admin_pcs, to: vip, tcp: [80, 443], at: common, why: "rt-dmz 백본 주소 33.234 로 오면 VIP 로 DNAT" }
+  - { id: 67, name: 관리자 · agent PC Wazuh Agent(관리 VIP 경유), from: agent_pcs, to: vip, tcp: [1514, 1515], at: common, why: "rt-dmz DNAT → nginx stream" }
+
+  # ── 프록시(VIP) → 앱
+  - { id: 3,  name: 프록시 → GLPI, from: vip, to: glpi, tcp: [80], at: common }
+  - { id: 4,  name: 프록시 → OCS, from: vip, to: ocs, tcp: [80], at: common }
+  - { id: 5,  name: 프록시 → Grafana, from: vip, to: grafana, tcp: [3000], at: common }
+  - { id: 6,  name: 프록시 → Zabbix Web, from: vip, to: zabbix, tcp: [80], at: common }
+  - { id: 7,  name: 프록시 → Mattermost, from: vip, to: mattermost, tcp: [8065], at: common }
+  - { id: 8,  name: 프록시 → Keycloak, from: vip, to: keycloak, tcp: [8080], at: common }
+  - { id: 9,  name: 프록시 → NetBox, from: vip, to: netbox, tcp: [80], at: common }
+  - { id: 10, name: 프록시 → Wazuh 대시보드, from: vip, to: wazuh, tcp: [443], at: common }
+  - { id: 49, name: 프록시 → 점검 웹, from: vip, to: compweb, tcp: [4180], at: common }
+  - { id: 56, name: 프록시 → Gitea, from: vip, to: gitea, tcp: [3000], at: common }
+  - { id: 68, name: 프록시 → Wazuh Agent 중계, from: vip, to: wazuh, tcp: [1514, 1515], at: common }
+
+  # ── 인증(Keycloak — 관리 VIP 의 keycloak.* 로)
+  - { id: 11, name: OIDC 토큰 검증(백채널), from: oidc, to: vip, tcp: [443], at: common, why: "Zabbix · Wazuh 는 SAML 이라 백채널이 없다" }
+  - { id: 12, name: 백채널 로그아웃 콜백, from: keycloak, to: vip, tcp: [443], at: common }
+
+  # ── 앱 → DB
+  - { id: 13, name: ITAM → MariaDB(GLPI · OCS 파드), from: $ITAM_NODES, to: mariadb_vip, tcp: [3306], at: common, why: "파드는 노드 주소로 나간다 — 앱 구분은 DB 계정이 한다(onprem/db/itam-k3s-mariadb-accounts.sql)" }
+  - { id: 14, name: 관제 → DB, from: zabbix, to: mariadb_vip, tcp: [3306], at: common }
+  - { id: 15, name: 인증 → DB, from: keycloak, to: mariadb_vip, tcp: [3306], at: common }
+  - { id: 16, name: NetBox → PostgreSQL(파드), from: $ITAM_NODES, to: pg_vip, tcp: [5432], at: common }
+  - { id: 17, name: Mattermost → PostgreSQL, from: mattermost, to: pg_vip, tcp: [5432], at: common }
+  - { id: 51, name: 점검 웹 → PostgreSQL(파드), from: $ITAM_NODES, to: pg_vip, tcp: [5432], at: common }
+
+  # ── 웹훅 · API
+  - { id: 19, name: GLPI → Mattermost 웹훅(파드), from: $ITAM_NODES, to: vip, tcp: [443], at: common }
+  - { id: 20, name: Wazuh → Mattermost 웹훅, from: wazuh, to: vip, tcp: [443], at: common }
+  - { id: 21, name: Grafana → Zabbix API, from: grafana, to: vip, tcp: [443], at: common }
+  - { id: 50, name: 점검 웹 수집 → Wazuh API(파드), from: $ITAM_NODES, to: wazuh, tcp: [55000], at: common }
+  - { id: 61, name: 점검 웹 → Mattermost 웹훅(파드), from: $ITAM_NODES, to: vip, tcp: [443], at: common }
+
+  # ── 구간 공통 서비스
+  - { id: 23, name: 내부 DNS 질의, from: segs_dns, to: $DNS, tcp: [53], udp: [53], at: common }
+  - { id: 24, name: 내부 NTP 동기화, from: $SEGS, to: $DNS, udp: [123], at: common }
+  - { id: 25, name: Zabbix Agent 능동 보고, from: $SEGS, to: zabbix, tcp: [10051], at: common }
+  - { id: 26, name: 로그 수집 push, from: $SEGS, to: loki, tcp: [3100], at: common }
+  - { id: 27, name: Wazuh Agent 로그 보고, from: $SEGS, to: wazuh, tcp: [1514], at: common }
+  - { id: 28, name: 서버 OCS 인벤토리 제출, from: $SEGS, to: vip, tcp: [443], at: common }
+  - { id: 29, name: Wazuh Agent 등록, from: $SEGS, to: wazuh, tcp: [1515], at: common }
+  - { id: 38, name: 패키지 미러, from: $SEGS, to: gw, tcp: [80], at: common }
+  - { id: 39, name: 설정 저장소(Gitea) — ansible-pull · Argo CD · 이미지, from: $SEGS, to: gitea, tcp: [3000], at: common }
+  - { id: 62, name: 컨테이너 이미지 캐시(docker.io · quay.io · 자체), from: segs_img, to: gw, tcp: [5000, 5001, 5002], at: common }
+  - { id: 72, name: ghcr.io 이미지 캐시, from: segs_img, to: gw, tcp: [5004], at: common }
+
+  # ── 라우터 자신이 보내는 것(받는 쪽 라우터 한 곳에서 검사)
+  - { id: 30, name: 라우터 DNS 질의, from: rt_no_dmz, to: $DNS, tcp: [53], udp: [53], at: common }
+  - { id: 31, name: 라우터 NTP 동기화, from: rt_no_dmz, to: $DNS, udp: [123], at: common }
+  - { id: 32, name: 라우터 Zabbix Agent 보고, from: rt_no_mon, to: zabbix, tcp: [10051], at: common }
+  - { id: 33, name: 라우터 Wazuh Agent 보고, from: rt_no_sec, to: wazuh, tcp: [1514], at: common }
+  - { id: 35, name: 라우터 Wazuh Agent 등록, from: rt_no_sec, to: wazuh, tcp: [1515], at: common }
+  - { id: 63, name: 라우터 → 설정 저장소, from: rt_no_sec, to: gitea, tcp: [3000], at: common }
+
+  # ── 백업 · DR
+  - { id: 58, name: SEC → NFS 백업, from: wazuh, to: nfs, tcp: [2049], at: common }
+  - { id: 73, name: 매일 덤프 사본(NFSv4), from: db_b, to: nfs, tcp: [2049], at: common, why: "3차 A-7" }
+  - { id: 69, name: 바깥 HTTPS 프록시, from: egress, to: gw, tcp: [3128], at: common, why: "3차 D-2 — DRS · Roles Anywhere · S3 덤프(db-b), 푸시 미러(Gitea), 러너(sec-1), CloudWatch(Grafana). drs_test 는 임시" }
+
+  # ── GitOps
+  - { id: 70, name: Argo CD 허브 → itam k3s API, from: keycloak, to: $ITAM_NODES, tcp: [6443], at: common, why: "3차 D-4 — 허브는 sec-1 서비스 주소로 나간다. 세 노드 모두 server" }
+
+  # ── 인터넷 출구(rt-dmz 하나)
+  - { id: 40, name: 미러 업스트림 동기화, from: gw, to: internet, tcp: [443], at: internet }
+  - { id: 47, name: 미러 외부 이름 해석, from: gw, to: public_dns, tcp: [53], udp: [53], at: internet }
+  - { id: 71, name: DRS 복제 데이터, from: drs, to: internet, tcp: [1500], at: internet, why: "3차 D-2 ⑥ — rt-dmz 가 masquerade(routers/rt-dmz.nft)" }
+
+  # ── 구간 안(라우터를 지나지 않는다 — 서버 방화벽만)
+  - { id: 22, name: Grafana → Loki, from: grafana, to: loki, tcp: [3100], at: segment }
+  - { id: 41, name: MaxScale → 백엔드 MariaDB, from: maxscale, to: [mariadb_pri, mariadb_rep], tcp: [3306], at: segment }
+  - { id: 42, name: MariaDB GTID 복제, from: mariadb_rep, to: mariadb_pri, tcp: [3306], at: segment }
+  - { id: 43, name: DNS 존 전송, from: dns2, to: dns1, tcp: [53], at: segment }
+  - { id: 44, name: DNS 존 변경 통보, from: dns1, to: dns2, udp: [53], at: segment }
+  - { id: 45, name: DMZ Keepalived VRRP, from: edge, to: vrrp, vrrp: true, at: segment }
+  - { id: 46, name: DATA Keepalived VRRP(MaxScale), from: maxscale, to: vrrp, vrrp: true, at: segment }
+  - { id: 48, name: NetBox → OCS API, from: netbox, to: ocs, tcp: [80], at: segment, why: "3차 — 둘 다 k3s 파드라 클러스터 안 통신" }
+  - { id: 52, name: HAProxy → 백엔드 PostgreSQL, from: haproxy, to: [pg_pri, pg_stb], tcp: [5432], at: segment }
+  - { id: 53, name: PostgreSQL 스트리밍 복제, from: pg_stb, to: pg_pri, tcp: [5432], at: segment }
+  - { id: 54, name: DATA Keepalived VRRP(HAProxy), from: haproxy, to: vrrp, vrrp: true, at: segment }
+  - { id: 57, name: PostgreSQL 복제 역방향, from: pg_pri, to: pg_stb, tcp: [5432], at: segment }
+  - { id: 60, name: HAProxy → 백엔드 헬스체크, from: haproxy, to: [pg_pri, pg_stb], tcp: [8008], at: segment }
+  - { id: 65, name: etcd 멤버 통신, from: [db_a, db_b], to: [db_a, db_b], tcp: [2379, 2380], at: segment }
+  - { id: 66, name: Patroni REST, from: [pg_pri, pg_stb], to: [pg_pri, pg_stb], tcp: [8008], at: segment }
+
+  # ── 라우터 자신(로컬 파일 routers/rt-*.nft)
+  - { id: 36, name: 관리자 SSH(라우터 진입), from: admin_pcs, to: 담당 라우터 백본 주소, tcp: [22], at: local }
+  - { id: 37, name: 라우터 → 자기 구간 SSH, from: 자기 구간 게이트웨이, to: 자기 구간 호스트, tcp: [22], at: local }
+  - { id: 64, name: etcd 투표(Patroni), from: [db_a, db_b], to: rt-data 구간 주소(192.168.50.1), tcp: [2379, 2380], at: local }
+
+merged_into:
+  74: [13, 16, 51]   # 3노드 파드 → DB — 13 · 16 · 51 의 출발지를 노드 주소로 바꿔 합쳤다
+  75: [50]           # 3노드 파드 → Wazuh API
+
+retired:
+  18: 2차 결번
+  34: 라우터 → NetBox API — 쓰지 않음(PR #3)
+  55: 2차 결번
+  59: NetBox → PG 읽기 전용 5433 — 쓰지 않음(PR #3)

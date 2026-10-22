@@ -1,0 +1,125 @@
+# netseg-common.nft — 라우터 6대에 똑같이 들어간다(3차)
+# 손으로 고치지 않는다 — matrix.yml 을 고치고 tools/render.py 로 만든다
+# 규칙은 주소로만 쓴다. 구간 사이 통신은 나가는 라우터와 들어오는 라우터에서 같은 줄로 두 번 검사된다
+
+define SEGS       = { 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.40.0/24, 192.168.50.0/24, 192.168.60.0/24 }
+define DNS        = { 192.168.40.12, 192.168.40.14 }
+define ITAM_NODES = { 192.168.10.21, 192.168.10.22, 192.168.10.23 }
+
+table inet netseg
+delete table inet netseg
+table inet netseg {
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+
+    # ── 구간 사이 통신 — 번호 · 이름 · 근거는 matrix.yml
+    # 2 관리 웹 접근
+    ip saddr { 192.168.33.131, 192.168.33.133, 192.168.33.132, 192.168.33.119 } ip daddr 192.168.40.10 tcp dport { 80, 443 } accept
+    # 3 프록시 → GLPI
+    ip saddr 192.168.40.10 ip daddr 192.168.10.11 tcp dport 80 accept
+    # 4 프록시 → OCS
+    ip saddr 192.168.40.10 ip daddr 192.168.10.12 tcp dport 80 accept
+    # 5 프록시 → Grafana
+    ip saddr 192.168.40.10 ip daddr 192.168.30.15 tcp dport 3000 accept
+    # 6 프록시 → Zabbix Web
+    ip saddr 192.168.40.10 ip daddr 192.168.30.11 tcp dport 80 accept
+    # 7 프록시 → Mattermost
+    ip saddr 192.168.40.10 ip daddr 192.168.30.12 tcp dport 8065 accept
+    # 8 프록시 → Keycloak
+    ip saddr 192.168.40.10 ip daddr 192.168.20.11 tcp dport 8080 accept
+    # 9 프록시 → NetBox
+    ip saddr 192.168.40.10 ip daddr 192.168.10.14 tcp dport 80 accept
+    # 10 프록시 → Wazuh 대시보드
+    ip saddr 192.168.40.10 ip daddr 192.168.20.12 tcp dport 443 accept
+    # 11 OIDC 토큰 검증(백채널)
+    ip saddr { 192.168.10.21, 192.168.10.22, 192.168.10.23, 192.168.30.12, 192.168.30.15, 192.168.20.13 } ip daddr 192.168.40.10 tcp dport 443 accept
+    # 12 백채널 로그아웃 콜백
+    ip saddr 192.168.20.11 ip daddr 192.168.40.10 tcp dport 443 accept
+    # 13 ITAM → MariaDB(GLPI · OCS 파드)
+    ip saddr $ITAM_NODES ip daddr 192.168.50.11 tcp dport 3306 accept
+    # 14 관제 → DB
+    ip saddr 192.168.30.11 ip daddr 192.168.50.11 tcp dport 3306 accept
+    # 15 인증 → DB
+    ip saddr 192.168.20.11 ip daddr 192.168.50.11 tcp dport 3306 accept
+    # 16 · 51 NetBox → PostgreSQL(파드) / 점검 웹 → PostgreSQL(파드)
+    ip saddr $ITAM_NODES ip daddr 192.168.50.13 tcp dport 5432 accept
+    # 17 Mattermost → PostgreSQL
+    ip saddr 192.168.30.12 ip daddr 192.168.50.13 tcp dport 5432 accept
+    # 19 · 61 GLPI → Mattermost 웹훅(파드) / 점검 웹 → Mattermost 웹훅(파드)
+    ip saddr $ITAM_NODES ip daddr 192.168.40.10 tcp dport 443 accept
+    # 20 Wazuh → Mattermost 웹훅
+    ip saddr 192.168.20.12 ip daddr 192.168.40.10 tcp dport 443 accept
+    # 21 Grafana → Zabbix API
+    ip saddr 192.168.30.15 ip daddr 192.168.40.10 tcp dport 443 accept
+    # 23 내부 DNS 질의
+    ip saddr { 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24, 192.168.60.0/24, 192.168.33.0/24 } ip daddr $DNS tcp dport 53 accept
+    # 23 내부 DNS 질의
+    ip saddr { 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24, 192.168.60.0/24, 192.168.33.0/24 } ip daddr $DNS udp dport 53 accept
+    # 24 내부 NTP 동기화
+    ip saddr $SEGS ip daddr $DNS udp dport 123 accept
+    # 25 Zabbix Agent 능동 보고
+    ip saddr $SEGS ip daddr 192.168.30.11 tcp dport 10051 accept
+    # 26 로그 수집 push
+    ip saddr $SEGS ip daddr 192.168.30.13 tcp dport 3100 accept
+    # 27 Wazuh Agent 로그 보고
+    ip saddr $SEGS ip daddr 192.168.20.12 tcp dport 1514 accept
+    # 28 서버 OCS 인벤토리 제출
+    ip saddr $SEGS ip daddr 192.168.40.10 tcp dport 443 accept
+    # 29 Wazuh Agent 등록
+    ip saddr $SEGS ip daddr 192.168.20.12 tcp dport 1515 accept
+    # 30 라우터 DNS 질의
+    ip saddr { 192.168.33.194, 192.168.33.237, 192.168.33.235, 192.168.33.142, 192.168.33.238 } ip daddr $DNS tcp dport 53 accept
+    # 30 라우터 DNS 질의
+    ip saddr { 192.168.33.194, 192.168.33.237, 192.168.33.235, 192.168.33.142, 192.168.33.238 } ip daddr $DNS udp dport 53 accept
+    # 31 라우터 NTP 동기화
+    ip saddr { 192.168.33.194, 192.168.33.237, 192.168.33.235, 192.168.33.142, 192.168.33.238 } ip daddr $DNS udp dport 123 accept
+    # 32 라우터 Zabbix Agent 보고
+    ip saddr { 192.168.33.194, 192.168.33.237, 192.168.33.234, 192.168.33.142, 192.168.33.238 } ip daddr 192.168.30.11 tcp dport 10051 accept
+    # 33 라우터 Wazuh Agent 보고
+    ip saddr { 192.168.33.194, 192.168.33.235, 192.168.33.234, 192.168.33.142, 192.168.33.238 } ip daddr 192.168.20.12 tcp dport 1514 accept
+    # 35 라우터 Wazuh Agent 등록
+    ip saddr { 192.168.33.194, 192.168.33.235, 192.168.33.234, 192.168.33.142, 192.168.33.238 } ip daddr 192.168.20.12 tcp dport 1515 accept
+    # 38 패키지 미러
+    ip saddr $SEGS ip daddr 192.168.40.15 tcp dport 80 accept
+    # 39 설정 저장소(Gitea) — ansible-pull · Argo CD · 이미지
+    ip saddr $SEGS ip daddr 192.168.20.13 tcp dport 3000 accept
+    # 49 프록시 → 점검 웹
+    ip saddr 192.168.40.10 ip daddr 192.168.10.13 tcp dport 4180 accept
+    # 50 점검 웹 수집 → Wazuh API(파드)
+    ip saddr $ITAM_NODES ip daddr 192.168.20.12 tcp dport 55000 accept
+    # 56 프록시 → Gitea
+    ip saddr 192.168.40.10 ip daddr 192.168.20.13 tcp dport 3000 accept
+    # 58 SEC → NFS 백업
+    ip saddr 192.168.20.12 ip daddr 192.168.60.11 tcp dport 2049 accept
+    # 62 컨테이너 이미지 캐시(docker.io · quay.io · 자체)
+    ip saddr { 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24 } ip daddr 192.168.40.15 tcp dport { 5000, 5001, 5002 } accept
+    # 63 라우터 → 설정 저장소
+    ip saddr { 192.168.33.194, 192.168.33.235, 192.168.33.234, 192.168.33.142, 192.168.33.238 } ip daddr 192.168.20.13 tcp dport 3000 accept
+    # 67 관리자 · agent PC Wazuh Agent(관리 VIP 경유)
+    ip saddr { 192.168.33.131, 192.168.33.133, 192.168.33.132, 192.168.33.119, 192.168.33.121, 192.168.33.135 } ip daddr 192.168.40.10 tcp dport { 1514, 1515 } accept
+    # 68 프록시 → Wazuh Agent 중계
+    ip saddr 192.168.40.10 ip daddr 192.168.20.12 tcp dport { 1514, 1515 } accept
+    # 69 바깥 HTTPS 프록시
+    ip saddr { 192.168.50.22, 192.168.50.23, 192.168.20.13, 192.168.20.21, 192.168.30.15 } ip daddr 192.168.40.15 tcp dport 3128 accept
+    # 70 Argo CD 허브 → itam k3s API
+    ip saddr 192.168.20.11 ip daddr $ITAM_NODES tcp dport 6443 accept
+    # 72 ghcr.io 이미지 캐시
+    ip saddr { 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24 } ip daddr 192.168.40.15 tcp dport 5004 accept
+    # 73 매일 덤프 사본(NFSv4)
+    ip saddr 192.168.50.22 ip daddr 192.168.60.11 tcp dport 2049 accept
+
+    # ── 인터넷 출구 — 나가는 곳은 rt-dmz 하나(다른 라우터의 기본 경로는 rt-dmz)
+    # 40 미러 업스트림 동기화
+    ip saddr 192.168.40.15 ip daddr != 192.168.0.0/16 tcp dport 443 accept
+    # 47 미러 외부 이름 해석
+    ip saddr 192.168.40.15 ip daddr { 1.1.1.1, 8.8.8.8 } tcp dport 53 accept
+    # 47 미러 외부 이름 해석
+    ip saddr 192.168.40.15 ip daddr { 1.1.1.1, 8.8.8.8 } udp dport 53 accept
+    # 71 DRS 복제 데이터
+    ip saddr { 192.168.50.22, 192.168.50.23 } ip daddr != 192.168.0.0/16 tcp dport 1500 accept
+
+    limit rate 10/second log prefix "netseg-drop " level info
+  }
+}
