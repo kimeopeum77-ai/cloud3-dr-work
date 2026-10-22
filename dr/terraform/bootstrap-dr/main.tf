@@ -37,9 +37,7 @@ resource "aws_iam_openid_connect_provider" "github" {
 
 locals {
   repo        = "${var.github_org}/${var.tf_repo}"
-  me          = data.aws_caller_identity.me.account_id
   role_prefix = "dr"
-  human_roles = { dr-admin = "arn:aws:iam::aws:policy/AdministratorAccess", dr-read = "arn:aws:iam::aws:policy/ReadOnlyAccess" }
 }
 
 data "aws_iam_policy_document" "gh_trust" {
@@ -226,7 +224,7 @@ resource "aws_budgets_budget" "monthly" {
   }
 }
 
-# ── 사람 접속(4.2) — 관리자(dr-admin)는 계정 소유자만 쓴다(소유자 사용자는 Terraform 밖). people 은 팀원 —
+# ── 사람 접속(4.2) — 관리자는 계정 소유자뿐이다(소유자 IAM 사용자는 Terraform 밖). people 은 팀원 —
 # 사람마다 IAM 사용자 + MFA. 역할 전환 없이 로그인하면 바로 읽기(그룹에 ReadOnlyAccess, 2026-10-22 결정)
 # MFA 로 로그인하지 않으면 비밀번호 바꾸기 · MFA 달기 말고는 모두 거부한다(DenyAllWithoutMFA). 기본값 people = [] 이면 만들지 않는다
 # 콘솔 로그인 — 임시 비밀번호를 Terraform 이 만들고, 첫 로그인에서 반드시 바꾼다(password_reset_required)
@@ -290,24 +288,4 @@ resource "aws_iam_group_policy_attachment" "people_read" {
   policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
-resource "aws_iam_role" "human" {
-  for_each = local.human_roles
-  name     = each.key
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Action    = "sts:AssumeRole"
-      Principal = { AWS = "arn:aws:iam::${local.me}:root" }
-      Condition = { Bool = { "aws:MultiFactorAuthPresent" = "true" } }
-    }]
-  })
-  max_session_duration = 14400
-}
-
-resource "aws_iam_role_policy_attachment" "human" {
-  for_each   = local.human_roles
-  role       = aws_iam_role.human[each.key].name
-  policy_arn = each.value
-}
 

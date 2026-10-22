@@ -26,7 +26,7 @@ variable "allowed_cidrs" {
 }
 
 variable "eks_admin_principal_arns" {
-  description = "dr-admin 말고 kubectl 을 더 줄 역할 ARN(보통 비운다 — dr-admin 은 자동)"
+  description = "kubectl 관리자를 줄 IAM 주체 ARN(사람 — 예: 계정 소유자 사용자). 비우면 클러스터를 만든 gh-dr-apply 만"
   type        = list(string)
   default     = []
 }

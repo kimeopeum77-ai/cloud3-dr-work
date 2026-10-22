@@ -5,7 +5,6 @@ data "aws_region" "here" {}
 
 data "aws_iam_role" "eks_cluster" { name = "dr-eks-cluster" }
 data "aws_iam_role" "eks_node" { name = "dr-eks-auto-node" }
-data "aws_iam_role" "admin" { name = "dr-admin" }
 
 data "aws_route53_zone" "public" {
   name         = "nube.it.kr"
@@ -126,8 +125,8 @@ module "eks" {
   endpoint_public_access       = true
   endpoint_public_access_cidrs = distinct(concat(var.admin_cidrs, var.ci_runner_cidrs))
 
-  enable_cluster_creator_admin_permissions = true # gh-dr-apply 가 site-apps 를 적용한다
-  access_entries = { for i, arn in distinct(concat([data.aws_iam_role.admin.arn], var.eks_admin_principal_arns)) : "admin-${i}" => {
+  enable_cluster_creator_admin_permissions = true                                             # gh-dr-apply 가 site-apps 를 적용한다
+  access_entries = { for i, arn in distinct(var.eks_admin_principal_arns) : "admin-${i}" => { # 사람 kubectl — CI 는 EKS_ADMIN_ARNS
     principal_arn = arn
     policy_associations = { admin = {
       policy_arn   = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
