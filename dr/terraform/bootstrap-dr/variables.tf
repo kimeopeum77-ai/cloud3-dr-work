@@ -32,6 +32,12 @@ variable "alert_email" {
   type        = string
 }
 
+variable "people_pgp_key_file" {
+  description = "팀원 임시 비밀번호를 암호화할 PGP 공개키 파일(이 폴더 기준, base64 — gpg --export | base64 -w0). null 이면 콘솔 로그인을 만들지 않는다"
+  type        = string
+  default     = null
+}
+
 variable "people" {
   description = "팀원 IAM 사용자 이름 — dr-read 만 맡는다. 기본은 만들지 않음(관리자는 계정 소유자)"
   type        = list(string)

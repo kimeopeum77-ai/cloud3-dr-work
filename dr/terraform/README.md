@@ -81,3 +81,17 @@ cd site && terraform init -backend-config="profile=dr-read" && terraform plan -l
 ## 시험하지 못한 것
 
 실제 AWS 적용 전부 — 특히 DRS 복제 설정(서비스 초기화 뒤), Roles Anywhere 의 CN 조건, EKS Auto Mode 의 TargetGroupBinding(대상 그룹 태그 포함), Kyverno 의 ECR 서명 읽기(Pod Identity), 계정 사이 CloudTrail · 흐름 로그 쓰기.
+
+## 팀원 임시 비밀번호(bootstrap-dr)
+
+`people` 의 콘솔 로그인은 Terraform 이 임시 비밀번호로 만들고, 첫 로그인에서 반드시 바꾼다(`password_reset_required`).
+비밀번호는 `people.pgp.b64`(공개키)로 암호화해 출력한다 — 개인키는 계정 소유자 PC 의 gpg 에만 있다.
+
+```bash
+cd dr/terraform/bootstrap-dr
+terraform output -json people_encrypted_passwords | python3 -c 'import json,sys; [print(k) for k in json.load(sys.stdin)]'
+terraform output -json people_encrypted_passwords | python3 -c 'import json,sys; print(json.load(sys.stdin)["psh"])' | base64 -d | gpg -d
+```
+
+로그인 주소는 `https://<DR 계정>.signin.aws.amazon.com/console`. 사람마다 따로 전한다. 다시 주려면 `terraform apply -replace='aws_iam_user_login_profile.people["psh"]'`.
+
