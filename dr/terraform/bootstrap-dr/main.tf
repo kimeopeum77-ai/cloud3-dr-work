@@ -228,12 +228,23 @@ resource "aws_budgets_budget" "monthly" {
 
 # ── 사람 접속(4.2) — 관리자(dr-admin)는 계정 소유자만 쓴다(소유자 사용자는 Terraform 밖). people 은 팀원 —
 # 사람마다 IAM 사용자 + MFA, 맡을 수 있는 역할은 dr-read 하나뿐이다(2026-10-22 결정). 기본값 people = [] 이면 만들지 않는다
-# 콘솔 비밀번호는 Terraform 이 다루지 않는다 — 관리자가 `aws iam create-login-profile --user-name <이름> --password-reset-required`
-# 로 임시 비밀번호를 주고, 각자 첫 로그인에서 바꾸고 MFA 장치를 단다
+# 콘솔 로그인 — 임시 비밀번호를 Terraform 이 만들고, 첫 로그인에서 반드시 바꾼다(password_reset_required)
+# 비밀번호는 PGP 공개키(people_pgp_key_file)로 암호화해 state · 출력에 남긴다 — dr-read 는 state 를 읽을 수 있어
+# 평문이면 서로의 임시 비밀번호가 보인다. 푸는 법: README 의 "팀원 임시 비밀번호"
 resource "aws_iam_user" "people" {
   for_each      = toset(var.people)
   name          = each.value
   force_destroy = true
+}
+
+resource "aws_iam_user_login_profile" "people" {
+  for_each                = var.people_pgp_key_file == null ? {} : aws_iam_user.people
+  user                    = each.value.name
+  pgp_key                 = trimspace(file("${path.module}/${var.people_pgp_key_file}"))
+  password_length         = 20
+  password_reset_required = true
+  # 각자 비밀번호를 바꾼 뒤에도 다시 만들지 않는다(키를 바꿔도 마찬가지 — 다시 주려면 taint)
+  lifecycle { ignore_changes = [password_length, password_reset_required, pgp_key] }
 }
 
 resource "aws_iam_group" "people" {
