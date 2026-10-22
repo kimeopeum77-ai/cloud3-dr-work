@@ -39,7 +39,7 @@ variable "people_pgp_key_file" {
 }
 
 variable "people" {
-  description = "팀원 IAM 사용자 이름 — dr-read 만 맡는다. 기본은 만들지 않음(관리자는 계정 소유자)"
+  description = "팀원 IAM 사용자 이름 — 로그인하면 바로 읽기(MFA 필수). 기본은 만들지 않음(관리자는 계정 소유자)"
   type        = list(string)
   default     = []
 }

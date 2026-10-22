@@ -22,8 +22,12 @@ run "people_read_only" {
     error_message = "팀원 사용자 둘"
   }
   assert {
-    condition     = strcontains(aws_iam_group_policy.people[0].policy, "role/dr-read") && !strcontains(aws_iam_group_policy.people[0].policy, "role/dr-admin")
-    error_message = "팀원은 dr-read 만 맡는다"
+    condition     = !strcontains(aws_iam_group_policy.people[0].policy, "sts:AssumeRole") && aws_iam_group_policy_attachment.people_read[0].policy_arn == "arn:aws:iam::aws:policy/ReadOnlyAccess"
+    error_message = "팀원은 역할 전환 없이 읽기 전용"
+  }
+  assert {
+    condition     = strcontains(aws_iam_group_policy.people[0].policy, "DenyAllWithoutMFA")
+    error_message = "MFA 없이는 읽기도 막는다"
   }
   assert {
     condition     = !strcontains(aws_iam_group_policy.people[0].policy, "CreateAccessKey")
