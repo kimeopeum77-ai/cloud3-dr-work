@@ -1,4 +1,5 @@
-# 복구 사이트(dr/terraform 의 site · site-apps) — PR 에서는 plan, main 에 합쳐지면 apply. 합치기는 5명 중 3명 승인(저장소 보호 규칙)
+# 복구 사이트(dr/terraform 의 site · site-apps) — PR 에서는 plan, main 에 합쳐지면 apply
+# 무료 비공개 저장소라 main 보호 규칙이 없다(쓰기 권한이면 누구나 main 에 넣을 수 있다) — vars.APPLY_ROLE_ARN 은 훈련 때만 넣고 끝나면 지운다
 # 지우기는 수동 실행(destroy) — 그날 반드시(D-12). 모노레포(cloud3-dr-work)라 GitHub 가 읽는 루트 .github/workflows 에 둔다
 # 저장소 변수 PLAN_ROLE_ARN · APPLY_ROLE_ARN(bootstrap-dr 출력)이 없으면 건너뛴다(실패로 남기지 않는다)
 name: dr-site
