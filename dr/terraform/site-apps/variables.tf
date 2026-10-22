@@ -1,7 +1,7 @@
 variable "gitops_repo_url" {
-  description = "GitHub 사본(Gitea netseg/gitops 의 푸시 미러) — DR 앱이 이 저장소를 본다"
+  description = "GitHub 사본(Gitea netseg/gitops 의 푸시 미러, 비공개 — GITOPS_TOKEN 필요) — DR 앱이 이 저장소를 본다"
   type        = string
-  default     = "https://github.com/nube-dr/netseg-gitops.git"
+  default     = "https://github.com/kimeopeum77-ai/Gitops.git"
 }
 
 variable "bindings" {
