@@ -45,7 +45,7 @@ locals {
 data "aws_iam_policy_document" "gh_trust" {
   for_each = {
     plan  = "repo:${local.repo}:pull_request"        # PR 에서는 plan 만
-    apply = "repo:${local.repo}:ref:refs/heads/main" # main 에 합쳐진 것만 apply(합치기는 5명 중 3명 승인 — 저장소 보호 규칙)
+    apply = "repo:${local.repo}:ref:refs/heads/main" # main 에 합쳐진 것만 apply — 무료 비공개 저장소라 보호 규칙이 없다. APPLY_ROLE_ARN 은 훈련 때만 넣는다
   }
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -151,16 +151,53 @@ resource "aws_iam_role" "gh_image" {
   assume_role_policy = data.aws_iam_policy_document.gh_image_trust.json
 }
 
+# 지우는 권한은 태그로 좁힌다 — 이 역할로 DRS 복구 시점 스냅샷 · 복구 인스턴스 · 다른 이미지를 지우지 못하게
+#   golden-db-build: Packer 가 굽는 동안 만드는 임시 인스턴스 · 키페어 · 보안 그룹(dr/packer 의 run_tags)
+#   golden-db:       구운 이미지와 그 스냅샷(tags · snapshot_tags) — dr-image 의 "최근 3개만" 이 지운다
 data "aws_iam_policy_document" "gh_image" {
   statement {
+    sid = "Build"
     actions = [
-      "ec2:RunInstances", "ec2:TerminateInstances", "ec2:StopInstances", "ec2:Describe*",
-      "ec2:CreateImage", "ec2:RegisterImage", "ec2:DeregisterImage", "ec2:CreateTags", "ec2:CreateSnapshot",
-      "ec2:DeleteSnapshot", "ec2:CreateKeyPair", "ec2:DeleteKeyPair", "ec2:CreateSecurityGroup",
-      "ec2:DeleteSecurityGroup", "ec2:AuthorizeSecurityGroupIngress", "ec2:ModifyImageAttribute",
-      "ec2:GetPasswordData", "ssm:GetParameter",
+      "ec2:RunInstances", "ec2:Describe*", "ec2:CreateImage", "ec2:RegisterImage", "ec2:CreateTags",
+      "ec2:CreateSnapshot", "ec2:CreateKeyPair", "ec2:CreateSecurityGroup", "ec2:AuthorizeSecurityGroupIngress",
+      "ssm:GetParameter",
     ]
     resources = ["*"]
+  }
+  statement {
+    sid       = "CleanUpBuildOnly"
+    actions   = ["ec2:StopInstances", "ec2:TerminateInstances", "ec2:DeleteKeyPair", "ec2:DeleteSecurityGroup"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Role"
+      values   = ["golden-db-build"]
+    }
+  }
+  statement {
+    sid       = "RetireOldGoldenImages"
+    actions   = ["ec2:DeregisterImage", "ec2:DeleteSnapshot"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Role"
+      values   = ["golden-db"]
+    }
+  }
+  # 태그를 바꿔 붙여 위 조건을 넘는 것은 막지 못한다(CreateTags 는 굽는 데 필요) — DRS 가 만든 것만은 따로 거부한다
+  statement {
+    sid    = "NeverTouchDrs"
+    effect = "Deny"
+    actions = [
+      "ec2:StopInstances", "ec2:TerminateInstances", "ec2:DeregisterImage", "ec2:DeleteSnapshot",
+      "ec2:CreateTags", "ec2:DeleteTags",
+    ]
+    resources = ["*"]
+    condition {
+      test     = "Null"
+      variable = "aws:ResourceTag/AWSElasticDisasterRecoveryManaged"
+      values   = ["false"]
+    }
   }
 }
 

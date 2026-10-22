@@ -55,7 +55,11 @@ source "amazon-ebs" "db" {
     most_recent = true
   }
   temporary_security_group_source_public_ip = true
-  tags                                      = { Role = "golden-db", Project = "cld3-dr", OS = "Rocky 9.7" }
+  # Role 태그는 gh-image-build 역할의 지우기 조건이다(bootstrap-dr) — 바꾸면 그쪽도 같이 바꾼다
+  tags            = { Role = "golden-db", Project = "cld3-dr", OS = "Rocky 9.7" } # 이미지
+  snapshot_tags   = { Role = "golden-db", Project = "cld3-dr", OS = "Rocky 9.7" } # 이미지의 스냅샷
+  run_tags        = { Role = "golden-db-build", Project = "cld3-dr" }             # 굽는 동안의 인스턴스 · 키페어 · 보안 그룹
+  run_volume_tags = { Role = "golden-db-build", Project = "cld3-dr" }
 }
 
 # VMware — 같은 절차로 온프레미스 템플릿. 관리자 PC(VMware Workstation)에서 굽는다
