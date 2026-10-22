@@ -226,8 +226,8 @@ resource "aws_budgets_budget" "monthly" {
   }
 }
 
-# ── 사람 접속(4.2) — 이 계정은 소유자가 IAM 사용자를 직접 관리한다(2026-10-21 결정). 기본값 people = [] 이면
-# 사용자 · 그룹을 만들지 않고 bk-admin 역할만 둔다(계정 안의 MFA 로그인 주체가 맡는다). people 을 주면 사람마다 IAM 사용자 + MFA
+# ── 사람 접속(4.2) — 관리자(dr-admin)는 계정 소유자만 쓴다(소유자 사용자는 Terraform 밖). people 은 팀원 —
+# 사람마다 IAM 사용자 + MFA, 맡을 수 있는 역할은 dr-read 하나뿐이다(2026-10-22 결정). 기본값 people = [] 이면 만들지 않는다
 # 콘솔 비밀번호는 Terraform 이 다루지 않는다 — 관리자가 `aws iam create-login-profile --user-name <이름> --password-reset-required`
 # 로 임시 비밀번호를 주고, 각자 첫 로그인에서 바꾸고 MFA 장치를 단다
 resource "aws_iam_user" "people" {
@@ -254,12 +254,15 @@ resource "aws_iam_group_policy" "people" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { Effect = "Allow", Action = "sts:AssumeRole", Resource = [for r in aws_iam_role.human : r.arn] },
+      # 읽기 역할만 — 맡을 때 MFA(역할 신뢰 조건)
+      { Effect = "Allow", Action = "sts:AssumeRole", Resource = "arn:aws:iam::${local.me}:role/${aws_iam_role.human["dr-read"].name}" },
+      # 자기 비밀번호 · MFA 만. 액세스 키는 만들지 않는다 — CLI 는 aws login(브라우저 로그인)
       { Effect = "Allow", Resource = "arn:aws:iam::*:user/$${aws:username}", Action = [
-        "iam:ChangePassword", "iam:GetUser", "iam:CreateAccessKey", "iam:ListAccessKeys", "iam:DeleteAccessKey",
+        "iam:ChangePassword", "iam:GetUser", "iam:GetLoginProfile",
         "iam:EnableMFADevice", "iam:ListMFADevices", "iam:ResyncMFADevice",
       ] },
       { Effect = "Allow", Resource = "arn:aws:iam::*:mfa/*", Action = ["iam:CreateVirtualMFADevice"] },
+      { Effect = "Allow", Resource = "*", Action = ["iam:GetAccountPasswordPolicy", "iam:ListVirtualMFADevices"] }, # 콘솔 MFA 화면
     ]
   })
 }

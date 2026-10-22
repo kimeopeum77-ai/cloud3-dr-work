@@ -14,3 +14,19 @@ run "plan" {
     error_message = "예산 알림 셋"
   }
 }
+run "people_read_only" {
+  command = plan
+  variables { people = ["sdy", "psh"] }
+  assert {
+    condition     = length(aws_iam_user.people) == 2
+    error_message = "팀원 사용자 둘"
+  }
+  assert {
+    condition     = strcontains(aws_iam_group_policy.people[0].policy, "role/dr-read") && !strcontains(aws_iam_group_policy.people[0].policy, "role/dr-admin")
+    error_message = "팀원은 dr-read 만 맡는다"
+  }
+  assert {
+    condition     = !strcontains(aws_iam_group_policy.people[0].policy, "CreateAccessKey")
+    error_message = "팀원은 액세스 키를 만들지 않는다"
+  }
+}
