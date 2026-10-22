@@ -1,0 +1,8 @@
+# Argo CD 허브(sec-1) repo-server — 공식 Helm 차트 저장소(MetalLB · Kyverno · Longhorn). 색인 · 차트 파일
+metallb.github.io
+kyverno.github.io
+charts.longhorn.io
+# 차트 파일이 GitHub 릴리스에 있다(github.com → release-assets.githubusercontent.com 로 넘어간다)
+github.com
+release-assets.githubusercontent.com
+objects.githubusercontent.com

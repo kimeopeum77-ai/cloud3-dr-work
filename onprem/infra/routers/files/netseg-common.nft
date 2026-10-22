@@ -102,7 +102,7 @@ table inet netseg {
     # 68 프록시 → Wazuh Agent 중계
     ip saddr 192.168.40.10 ip daddr 192.168.20.12 tcp dport { 1514, 1515 } accept
     # 69 바깥 HTTPS 프록시
-    ip saddr { 192.168.50.22, 192.168.50.23, 192.168.20.13, 192.168.20.21, 192.168.30.15 } ip daddr 192.168.40.15 tcp dport 3128 accept
+    ip saddr { 192.168.50.22, 192.168.50.23, 192.168.20.13, 192.168.20.21, 192.168.30.15, 192.168.20.11 } ip daddr 192.168.40.15 tcp dport 3128 accept
     # 70 Argo CD 허브 → itam k3s API
     ip saddr 192.168.20.11 ip daddr $ITAM_NODES tcp dport 6443 accept
     # 72 ghcr.io 이미지 캐시

@@ -1,5 +1,7 @@
-# SOPS — *.enc.yaml 의 data · stringData 만 암호화. 받는 키는 age 공개 키(B-10 이 정한 SOPS 키)
+# SOPS — 앱 Secret(*-secrets/*.enc.yaml)의 data · stringData 만 암호화한다
+# 받는 키: 팀 SOPS 키의 공개 키(B-10 ③ — 개인 키는 netseg-keys.enc.yaml 안 sops_age_key, 5명 중 3명이 모여야 풀린다)
+# Argo CD 는 그 개인 키를 허브의 Secret sops-age 로 받아 ksops 로 푼다
 creation_rules:
-  - path_regex: .*\.enc\.yaml$
+  - path_regex: (^|/)[a-z0-9-]+-secrets/[^/]+\.enc\.yaml$
     encrypted_regex: ^(data|stringData)$
-    age: AGE_PUBLIC_KEY_SOPS
+    age: age12727s3nuqnag23ev3y38l8ltcpzscn6jr7lz5y65m45pclfywe9s867zdv

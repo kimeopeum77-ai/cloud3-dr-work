@@ -1,9 +1,11 @@
-# MetalLB 주소 — 이 머신의 서비스 주소 하나만(L2, 3차 C-2). Argo CD 가 CRD 가 생길 때까지 재시도하며 적용한다
+# MetalLB 주소 — itam 서비스 주소 넷(L2, 3노드). 라우터 통신 3 · 4 · 9 · 49 의 목적지와 같다(서비스 주소는 바뀌지 않는다)
+#   .11 GLPI · .12 OCS · .13 점검 웹 · .14 NetBox — 서비스가 loadBalancerIPs 로 골라 쓴다(autoAssign 끔)
+# MetalLB 자체는 apps/metallb-chart-itam.yaml(웨이브 -1)이 깐다 — 이 풀은 CRD 가 생긴 뒤(웨이브 0)
 apiVersion: metallb.io/v1beta1
 kind: IPAddressPool
 metadata: { name: svc, namespace: metallb-system }
 spec:
-  addresses: ["192.168.10.13/32"]
+  addresses: ["192.168.10.11/32", "192.168.10.12/32", "192.168.10.13/32", "192.168.10.14/32"]
   autoAssign: false
 ---
 apiVersion: metallb.io/v1beta1
