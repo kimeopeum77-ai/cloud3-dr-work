@@ -35,7 +35,7 @@ run "people_read_only" {
   }
 }
 run "people_console_login" {
-  command   = plan
+  command = plan
   variables {
     people              = ["sdy", "psh"]
     people_pgp_key_file = "people.pgp.b64"
