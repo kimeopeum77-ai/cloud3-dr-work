@@ -227,9 +227,10 @@ resource "aws_budgets_budget" "monthly" {
 }
 
 # ── 사람 접속(4.2) — 관리자(dr-admin)는 계정 소유자만 쓴다(소유자 사용자는 Terraform 밖). people 은 팀원 —
-# 사람마다 IAM 사용자 + MFA, 맡을 수 있는 역할은 dr-read 하나뿐이다(2026-10-22 결정). 기본값 people = [] 이면 만들지 않는다
+# 사람마다 IAM 사용자 + MFA. 역할 전환 없이 로그인하면 바로 읽기(그룹에 ReadOnlyAccess, 2026-10-22 결정)
+# MFA 로 로그인하지 않으면 비밀번호 바꾸기 · MFA 달기 말고는 모두 거부한다(DenyAllWithoutMFA). 기본값 people = [] 이면 만들지 않는다
 # 콘솔 로그인 — 임시 비밀번호를 Terraform 이 만들고, 첫 로그인에서 반드시 바꾼다(password_reset_required)
-# 비밀번호는 PGP 공개키(people_pgp_key_file)로 암호화해 state · 출력에 남긴다 — dr-read 는 state 를 읽을 수 있어
+# 비밀번호는 PGP 공개키(people_pgp_key_file)로 암호화해 state · 출력에 남긴다 — 팀원(읽기 전용)은 state 를 읽을 수 있어
 # 평문이면 서로의 임시 비밀번호가 보인다. 푸는 법: README 의 "팀원 임시 비밀번호"
 resource "aws_iam_user" "people" {
   for_each      = toset(var.people)
@@ -265,8 +266,6 @@ resource "aws_iam_group_policy" "people" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      # 읽기 역할만 — 맡을 때 MFA(역할 신뢰 조건)
-      { Effect = "Allow", Action = "sts:AssumeRole", Resource = "arn:aws:iam::${local.me}:role/${aws_iam_role.human["dr-read"].name}" },
       # 자기 비밀번호 · MFA 만. 액세스 키는 만들지 않는다 — CLI 는 aws login(브라우저 로그인)
       { Effect = "Allow", Resource = "arn:aws:iam::*:user/$${aws:username}", Action = [
         "iam:ChangePassword", "iam:GetUser", "iam:GetLoginProfile",
@@ -274,8 +273,21 @@ resource "aws_iam_group_policy" "people" {
       ] },
       { Effect = "Allow", Resource = "arn:aws:iam::*:mfa/*", Action = ["iam:CreateVirtualMFADevice"] },
       { Effect = "Allow", Resource = "*", Action = ["iam:GetAccountPasswordPolicy", "iam:ListVirtualMFADevices"] }, # 콘솔 MFA 화면
+      # MFA 없이 로그인했으면 첫 로그인 일(비밀번호 · MFA 달기)만 — 읽기(ReadOnlyAccess)도 막는다
+      { Sid = "DenyAllWithoutMFA", Effect = "Deny", Resource = "*", NotAction = [
+        "iam:ChangePassword", "iam:GetUser", "iam:GetLoginProfile", "iam:GetAccountPasswordPolicy",
+        "iam:CreateVirtualMFADevice", "iam:EnableMFADevice", "iam:ListMFADevices", "iam:ListVirtualMFADevices",
+        "iam:ResyncMFADevice", "sts:GetSessionToken",
+        ], Condition = { BoolIfExists = { "aws:MultiFactorAuthPresent" = "false" } }
+      },
     ]
   })
+}
+
+resource "aws_iam_group_policy_attachment" "people_read" {
+  count      = length(var.people) > 0 ? 1 : 0
+  group      = aws_iam_group.people[0].name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
 resource "aws_iam_role" "human" {

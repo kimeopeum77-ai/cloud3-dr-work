@@ -2,5 +2,5 @@
 profile     = "dr"
 alert_email = "nubeit@googlegroups.com" # 팀 Google 그룹(외부 게시 허용) — SNS 확인 메일은 한 사람만 확인
 # account_id = "<DR 계정 12자리>" # 넣으면 다른 계정에는 적용을 거부한다(선택)
-people              = ["sdy", "psh", "ksw", "lsh"] # 팀원 — dr-read 만(손두영 · 박승훈 · 강성원 · 임성환). 관리자는 계정 소유자
+people              = ["sdy", "psh", "ksw", "lsh"] # 팀원 — 읽기 전용, MFA 필수(손두영 · 박승훈 · 강성원 · 임성환). 관리자는 계정 소유자
 people_pgp_key_file = "people.pgp.b64"             # 임시 비밀번호 암호화 공개키(개인키는 계정 소유자 PC 의 gpg)
