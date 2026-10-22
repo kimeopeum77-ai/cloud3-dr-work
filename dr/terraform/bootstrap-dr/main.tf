@@ -37,7 +37,6 @@ resource "aws_iam_openid_connect_provider" "github" {
 
 locals {
   repo        = "${var.github_org}/${var.tf_repo}"
-  me          = data.aws_caller_identity.me.account_id
   role_prefix = "dr"
 }
 
