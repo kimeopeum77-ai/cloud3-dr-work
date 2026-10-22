@@ -6,7 +6,7 @@
 
 | 순서 | 루트 | 계정 | 누가 · 언제 | 만드는 것 | 카드 |
 |---|---|---|---|---|---|
-| 1 | `bootstrap-dr` | DR 전용 | 사람(관리자) · 한 번 | state 버킷 · GitHub OIDC 역할(plan · apply · 이미지 빌드) · 예산 경보 · 사람 사용자 + 역할(`dr-admin` · `dr-read`) | B-2 · D-3 · C-7 · 4.2 |
+| 1 | `bootstrap-dr` | DR 전용 | 사람(관리자) · 한 번 | state 버킷 · GitHub OIDC 역할(plan · apply · 이미지 빌드) · 예산 경보 · 팀원 IAM 사용자(읽기 전용 · MFA 필수) | B-2 · D-3 · C-7 · 4.2 |
 | 2 | `backup` | 백업 · 감사 | 사람(관리자) · 한 번 | 덤프 버킷(Object Lock 기본 30일 · 35일 수명 주기) · 감사 버킷 · CloudTrail · Roles Anywhere(`dump-put` · `restore-read`) · 변경 시도 경보 · 사람 사용자 + `bk-admin` | D-6 · E-3 · B-4 · C-8 |
 | 3 | `dr-base` | DR 전용 | 사람(관리자) · 늘 켜 둠 | KMS 키 · DRS 복제 설정(스테이징 VPC · 1500 보안 그룹 · 시점 정책) · ECR · 공개 영역 · Roles Anywhere(`drs-agent-install` · `ecr-push` · `acme-dns` · `grafana-read`) · 복구 사이트용 역할 · GuardDuty · CloudTrail · 경보 | B-9 · D-7 · B-4 · D-5 · C-6 · C-8 |
 | 4 | `site` | DR 전용 | GitHub Actions(`gh-dr-apply`) · 재해 · 훈련 때 세우고 그날 지움 | 복구 VPC · (침해 모드) 클린룸 VPC · EKS Auto Mode · ALB · 대상 그룹 · (조건부) WAF · 사설 영역 · (전환 때) 공개 이름 | D-8 · C-4 · D-9 · D-11 |
@@ -37,10 +37,10 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 
 GitOps 저장소가 비공개면 저장소 **비밀** `GITOPS_TOKEN`(읽기 전용 · 기한 있는 토큰)을 넣는다 — site-apps 가 Argo CD 저장소 비밀을 만든다(토큰은 state 에 남는다). 공개면 비워 둔다. 워크플로는 한 번에 하나만 돈다(`concurrency`), 수동 실행 입력은 `apply` · `destroy` 중에서 고른다.
 
-`site` 는 `dr-base`(3 — D-5 · B-9)가 만든 역할 · 공개 영역을 이름으로 찾으므로 그것이 먼저 적용되어 있어야 한다. 관리자 PC 에서 plan 만 볼 때(읽기 전용 `dr-read` 는 잠금 파일을 쓰지 못한다):
+`site` 는 `dr-base`(3 — D-5 · B-9)가 만든 역할 · 공개 영역을 이름으로 찾으므로 그것이 먼저 적용되어 있어야 한다. 관리자 PC 에서 plan 만 볼 때(잠금을 걸지 않는다):
 
 ```bash
-cd site && terraform init -backend-config="profile=dr-read" && terraform plan -lock=false -var-file ~/dr-tfvars/site.tfvars
+cd site && terraform init -backend-config="profile=dr" && terraform plan -lock=false -var-file ~/dr-tfvars/site.tfvars
 ```
 
 ## 권한 · 순서에서 지킬 것
@@ -50,7 +50,7 @@ cd site && terraform init -backend-config="profile=dr-read" && terraform plan -l
 - **대상 그룹에 `eks:eks-cluster-name` 태그를 붙이지 않는다** — TargetGroupBinding 이 쓰는 대상 등록 · 해제 · 상태 조회는 태그 조건이 없다(관리형 정책 원문 확인). 붙이면 Auto Mode 가 Terraform 의 대상 그룹을 고칠 수 있게 된다.
 - **site-apps 를 지울 때 Kyverno 가 마지막** — 이름공간 · TGB 가 Kyverno 에 기대게(`depends_on`) 해, 실패 시 거부 웹훅이 남아 지우기를 막지 않게 한다.
 - **흐름 로그** — 스테이징 · 복구 · 클린룸 VPC 모두 감사 버킷 `flow/` 로(C-8). 감사 버킷의 객체는 누구도 지울 수 없다(버킷 정책 `NoDelete`, 수명 주기 180일만).
-- **`kms-key-admin` 은 `kms_admin_users`(dr-base 변수)에 적은 IAM 사용자만 MFA 로 맡는다** — `dr-admin` 역할 세션으로는 못 맡는다. 단 AdministratorAccess 는 역할 신뢰 정책 자체를 바꿀 수 있어, 완전한 분리는 Organizations SCP 가 있어야 한다(지금은 경보로 본다).
+- **`kms-key-admin` 은 `kms_admin_users`(dr-base 변수)에 적은 IAM 사용자만 MFA 로 맡는다** — 계정 관리자 세션으로는 못 맡는다. 단 AdministratorAccess 는 역할 신뢰 정책 자체를 바꿀 수 있어, 완전한 분리는 Organizations SCP 가 있어야 한다(지금은 경보로 본다).
 - `account_id`(선택)를 tfvars 에 넣으면 다른 계정에는 적용을 거부한다(`allowed_account_ids`).
 
 ## 확인한 것(2026-10-21, AWS 에는 적용하지 않음)

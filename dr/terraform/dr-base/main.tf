@@ -11,7 +11,7 @@ locals {
 }
 
 # ── KMS 키(B-9) — DRS 복제 디스크용. 삭제 예약 · 비활성은 키 관리 역할만
-# 맡을 수 있는 사람은 정해 둔 IAM 사용자(MFA)뿐 — 계정 루트에 열면 dr-admin 도 이 역할을 맡을 수 있다
+# 맡을 수 있는 사람은 정해 둔 IAM 사용자(MFA)뿐 — 계정 루트에 열면 계정 관리자도 이 역할을 맡을 수 있다
 resource "aws_iam_role" "kms_admin" {
   name = "kms-key-admin"
   assume_role_policy = jsonencode({
