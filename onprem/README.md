@@ -59,13 +59,13 @@ itam 구간 k3s 는 `itam-node` 한 대가 아니라 **itam-1 · itam-2 · itam-
 | `etc/chrony.conf` | 같다 | 192.168.40.12 · .14 — 바깥 풀은 닿지 않아 지금 세 노드 다 시간 미동기 |
 | `etc/NetworkManager/conf.d/90-dns.conf` | 같다 | 전역 DNS 192.168.40.12 — 지금 세 노드 `resolv.conf` 가 비어 있다 |
 
-라우터 통신 70(`infra/routers/netseg-common.3차.nft`)은 허브 → 세 노드 6443 으로 넓혔다.
+라우터 통신 70(`infra/routers/matrix.yml`)은 허브 → 세 노드 6443 으로 넓혔다.
 
 **파드 출발지 — 노드 주소(2026-10-21 결정)**: SNAT 를 두지 않는다(단일 노드 설계의 `k3s-snat` 은 쓰지 않는다). 파드는 노드 주소 .21 ~ .23 으로 나가므로 앱 주소(.11 ~ .14)에 묶여 있던 것을 노드 주소로 넓힌다.
 
 | 무엇 | 파일 | 바꾸는 것 |
 |---|---|---|
-| 라우터 | `infra/routers/netseg-common.3차.nft` 통신 74 · 75 | 세 노드 → MaxScale 50.11:3306 · HAProxy 50.13:5432 · 5433 · Wazuh API 20.12:55000. 443(→ 40.10) · DNS · NTP · 로그는 이미 `192.168.10.0/24` 로 열려 있다 |
+| 라우터 | `infra/routers/matrix.yml`(원본은 Gitea `netseg/infra`) 통신 13 · 16 · 51 · 50 | 출발지 `ITAM_NODES`(세 노드) → MaxScale 50.11:3306 · HAProxy 50.13:5432 · Wazuh API 20.12:55000. 옛 74 · 75 를 합쳤다. 443(→ 40.10) · DNS · NTP · 로그는 `192.168.10.0/24` 로 열려 있다 |
 | MariaDB 계정 | `db/itam-k3s-mariadb-accounts.sql` | `glpiuser` · `ocs` 를 세 노드 주소로 — 비밀번호는 앱 주소 계정의 해시를 옮긴다(파일에 비밀 없음). 쓰기 노드에서 한 번, 복제로 db-b 에 |
 | PostgreSQL | 없음 | HAProxy(50.13)가 출발지를 거르지 않고, pg_hba 는 HAProxy 주소(50.x)를 본다 — 라우터만 열면 된다(점검 웹은 SSL 필수 그대로) |
 

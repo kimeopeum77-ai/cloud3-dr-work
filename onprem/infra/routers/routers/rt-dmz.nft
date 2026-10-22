@@ -1,0 +1,46 @@
+# local-rt-dmz.nft — rt-dmz 에만 들어간다. 이 라우터 자신에게 오는 것(input)과 NAT
+define IF_BB  = "<백본 브리지 NIC 장치>"
+define IF_SEG = "<세그먼트 NIC 장치>"
+
+table inet netseg_local
+delete table inet netseg_local
+table inet netseg_local {
+  set admins {                                               # 공통편 부록 B
+    type ipv4_addr
+    elements = { 192.168.33.119 }
+  }
+  chain input {
+    type filter hook input priority filter; policy drop;
+    iif lo accept
+    ct state established,related accept
+    ct state invalid drop
+    ip saddr @admins tcp dport 22 accept                       # 36 관리자 SSH(라우터 진입)
+    iifname $IF_SEG ip saddr 192.168.40.0/24 meta l4proto icmp accept
+  }
+}
+
+table ip netseg_nat
+delete table ip netseg_nat
+table ip netseg_nat {
+  # 2 관리 웹 · 67 Wazuh agent(등록 PC 만) · 23 백본 DNS · 40 · 47 gw 인터넷 출구
+  chain prerouting {
+    type nat hook prerouting priority dstnat; policy accept;
+    iifname $IF_BB ip daddr 192.168.33.234 ip saddr @admins tcp dport { 80, 443 } dnat to 192.168.40.10
+    iifname $IF_BB ip daddr 192.168.33.234 ip saddr @agents tcp dport { 1514, 1515 } dnat to 192.168.40.10
+    iifname $IF_BB ip daddr 192.168.33.234 meta l4proto { tcp, udp } th dport 53 dnat to 192.168.40.12
+  }
+  set admins {                                               # 관리 웹 — 관리자 전원
+    type ipv4_addr
+    elements = { 192.168.33.131, 192.168.33.133, 192.168.33.132, 192.168.33.119 }
+  }
+  set agents {                                               # 67 Wazuh agent — 관리자 PC + AGENT_PC
+    type ipv4_addr
+    elements = { 192.168.33.131, 192.168.33.133, 192.168.33.132,
+                 192.168.33.119, 192.168.33.121, 192.168.33.135 }
+  }
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+    oifname $IF_BB ip saddr 192.168.40.15 masquerade
+    oifname $IF_BB ip saddr { 192.168.50.22, 192.168.50.23 } tcp dport 1500 masquerade   # 71 DRS 복제(.23 = DRS 시험 VM, A-2 뒤 지움)
+  }
+}
