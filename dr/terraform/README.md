@@ -95,3 +95,15 @@ terraform output -json people_encrypted_passwords | python3 -c 'import json,sys;
 
 로그인 주소는 `https://<DR 계정>.signin.aws.amazon.com/console`. 사람마다 따로 전한다. 다시 주려면 `terraform apply -replace='aws_iam_user_login_profile.people["psh"]'`.
 
+## 프로젝트 종료(2026-11-09)
+
+| 언제 | 무엇 | 어떻게 |
+|---|---|---|
+| 11-07 18:00 KST | 미리 알림 메일(dr-alerts) | `dr-base` `sunset.tf` — EventBridge Scheduler 1회 → Lambda `dr-sunset` |
+| 11-09 18:00 KST | **DRS 복제를 끊는다**(원본 서버 연결 끊기 · 삭제 → 복제 서버 · 스테이징 디스크가 사라져 비용이 멈춘다) → 전체 삭제를 메일로 알림 | 같은 예약 |
+| 그 뒤 | **전체 삭제**(되돌릴 수 없다) — DRS → site-apps → site → dr-base → backup | 계정 주인이 관리자 PC 에서 `dr/teardown.sh`(목록만) → `dr/teardown.sh --yes`('destroy' 입력) |
+
+- 날짜를 미루려면 `dr-base` 변수 `sunset_at`(KST)을 바꿔 다시 적용한다
+- 덤프 버킷 Object Lock 은 **GOVERNANCE 로 둔다** — COMPLIANCE 면 보존 기간(30일) 동안 아무도 못 지운다
+- 전체 삭제는 GitHub Actions 로 하지 않는다 — 모든 것을 지울 권한을 CI 에 줘야 하기 때문
+- bootstrap-dr(state 버킷 · OIDC 역할 · 예산 · 팀원 IAM)과 계정 해지는 스크립트가 끝에 안내하는 대로 손으로
