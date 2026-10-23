@@ -15,3 +15,6 @@ override.tf
 *_override.tf
 .terraformrc
 terraform.rc
+
+# Terraform 이 만드는 Lambda 묶음(dr-base sunset.tf)
+dr/terraform/*/.build/

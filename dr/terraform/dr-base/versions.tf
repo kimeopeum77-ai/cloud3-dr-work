@@ -1,7 +1,8 @@
 terraform {
   required_version = ">= 1.10"
   required_providers {
-    aws = { source = "hashicorp/aws", version = "~> 6.68" }
+    aws     = { source = "hashicorp/aws", version = "~> 6.68" }
+    archive = { source = "hashicorp/archive", version = "~> 2.7" } # sunset.tf 의 Lambda 묶음
   }
 }
 

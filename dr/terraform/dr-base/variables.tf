@@ -20,3 +20,13 @@ variable "kms_admin_users" {
     error_message = "키 관리자를 한 명 이상 정한다."
   }
 }
+
+variable "sunset_at" {
+  description = "프로젝트 종료 시각(KST, YYYY-MM-DDTHH:MM:SS) — 이 시각에 DRS 복제를 끊고 전체 삭제를 메일로 알린다. 이틀 전에 미리 알림(sunset.tf)"
+  type        = string
+  default     = "2026-11-09T18:00:00"
+  validation {
+    condition     = can(regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$", var.sunset_at))
+    error_message = "YYYY-MM-DDTHH:MM:SS(KST) 형식으로 쓴다."
+  }
+}
