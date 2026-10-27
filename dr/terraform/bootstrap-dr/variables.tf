@@ -22,6 +22,27 @@ variable "image_repo" {
   default     = "cloud3-dr-work"
 }
 
+# 저장소의 OIDC sub 는 변경 불가 형식(use_immutable_subject)이다 — repo:<계정>@<계정 ID>/<저장소>@<저장소 ID>:…
+# 이름을 바꾸거나 같은 이름을 다시 만들어도 ID 는 따라가지 않는다. 확인: gh api repos/<계정>/<저장소> -q '.owner.id, .id'
+#                                                         gh api repos/<계정>/<저장소>/actions/oidc/customization/sub
+variable "github_org_id" {
+  description = "GitHub 계정(조직) 번호 — OIDC sub 의 <계정>@<번호>"
+  type        = string
+  default     = "325259197"
+}
+
+variable "tf_repo_id" {
+  description = "tf_repo 의 저장소 번호"
+  type        = string
+  default     = "1411287653"
+}
+
+variable "image_repo_id" {
+  description = "image_repo 의 저장소 번호"
+  type        = string
+  default     = "1411287653"
+}
+
 variable "budget_limit_usd" {
   type    = number
   default = 150
