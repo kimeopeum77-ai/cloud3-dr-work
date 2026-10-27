@@ -320,6 +320,14 @@ resource "aws_guardduty_detector" "this" {
   enable = true
 }
 
+locals {
+  # 끄는 기능의 하위 기능(2026-10-27 get-detector 기준)
+  guardduty_sub = {
+    RDS_LOGIN_EVENTS   = ["RDS_DATA_RISK"]
+    RUNTIME_MONITORING = ["EKS_ADDON_MANAGEMENT", "ECS_FARGATE_AGENT_MANAGEMENT", "EC2_AGENT_MANAGEMENT"]
+  }
+}
+
 resource "aws_guardduty_detector_feature" "this" {
   for_each = {
     S3_DATA_EVENTS         = "ENABLED"
@@ -332,6 +340,15 @@ resource "aws_guardduty_detector_feature" "this" {
   detector_id = aws_guardduty_detector.this.id
   name        = each.key
   status      = each.value
+
+  # 하위 기능도 적는다 — 적지 않으면 AWS 가 돌려주는 하위 설정(모두 DISABLED)을 지우려는 변경이 plan 마다 나온다
+  dynamic "additional_configuration" {
+    for_each = lookup(local.guardduty_sub, each.key, [])
+    content {
+      name   = additional_configuration.value
+      status = "DISABLED"
+    }
+  }
 }
 
 # 심각도 7 이상(High · Critical)만 메일로 — 변조 경보와 같은 주제
