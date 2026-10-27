@@ -38,7 +38,7 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 
 1. PR — `dr-plan` 워크플로(`.github/workflows/dr-plan.yml`)가 읽기 전용 역할(`gh-dr-plan`)로 `bootstrap-dr` · `dr-base` 를 plan 하고 요약(추가 · 변경 · 삭제 · 교체와 자원 목록)을 PR 댓글로 남긴다.
 2. main 에 합치면 같은 plan 을 파일로 남긴다(실행 결과물 `plan-<루트>`, 하루 보관).
-3. 관리자 PC(PowerShell, 저장소 루트):
+3. 관리자 PC(PowerShell, 저장소 루트) — 처음 한 번 `winget install --id GitHub.cli -e` 뒤 새 창에서 `gh auth login`(`apply.ps1` 이 plan 파일 · 저장소 변수를 `gh` 로 받는다):
 
 ```powershell
 .\dr\apply.ps1 dr-base        # main 의 plan 파일을 받아 그대로 적용
