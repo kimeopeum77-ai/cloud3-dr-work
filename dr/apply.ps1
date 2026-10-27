@@ -52,6 +52,12 @@ try {
     gh run download $run.databaseId -R $Repo -n "plan-$Root" -D $work
     if ($LASTEXITCODE -ne 0) { throw 'plan 파일을 받지 못했습니다(하루 보관) — gh workflow run dr-plan -R ' + $Repo + ' --ref main 으로 다시 만듭니다' }
     Write-Host "plan: dr-plan 실행 $($run.databaseId) · 커밋 $($run.headSha.Substring(0, 7))"
+    # Lambda 압축 파일 — plan 에는 경로만 있으므로 CI 가 plan 할 때 만든 파일로 바꿔 둔다(PC 의 옛 파일이 올라가지 않게)
+    $build = Join-Path $work '.build'
+    if (Test-Path $build) {
+      New-Item -ItemType Directory -Force -Path '.build' | Out-Null
+      Copy-Item -Force -Path (Join-Path $build '*') -Destination '.build'
+    }
   }
   else {
     # backup — 저장소 변수로 이 PC 에서 plan
