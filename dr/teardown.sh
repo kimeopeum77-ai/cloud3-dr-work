@@ -9,20 +9,30 @@
 #   bootstrap-dr(state 버킷 · GitHub 역할 · 예산 · 팀원 IAM)은 남긴다 — 마지막에 손으로(맨 아래 안내)
 # 지우기 잠금(prevent_destroy)은 임시 사본에서만 풀고, 버킷 · 저장소 · 영역은 비우며 지운다(force_destroy · force_delete)
 #   덤프 버킷의 Object Lock 은 GOVERNANCE 여야 비울 수 있다(COMPLIANCE 면 보존 기간이 끝날 때까지 못 지운다)
-# 변수 파일: TFVARS_DIR(기본 ~/dr-tfvars, 없으면 dr/terraform/env)
+# 변수: 저장소 변수(gh variable)가 원본이다 — apply.ps1 · dr-plan · dr-site 와 같은 값(gh auth login 필요)
 set -euo pipefail
 
 cd "$(dirname "$0")/terraform"
 REGION=ap-northeast-2
-TFVARS_DIR=${TFVARS_DIR:-$HOME/dr-tfvars}
+REPO=kimeopeum77-ai/cloud3-dr-work
 YES=false
 [ "${1:-}" = "--yes" ] && YES=true
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-tfvars() {   # 루트 이름 → 변수 파일(없으면 빈 값)
-  local r=${1%-dr}
-  for f in "$TFVARS_DIR/$r.tfvars" "env/$1.tfvars"; do [ -f "$f" ] && { realpath "$f"; return; }; done
+gv() { gh variable get "$1" -R "$REPO" 2>/dev/null || printf '%s' "${2:-}"; }   # 저장소 변수(없으면 둘째 인자)
+command -v gh >/dev/null || { echo "gh 가 없다 — 저장소 변수를 읽으려면 GitHub CLI 가 필요하다"; exit 1; }
+gv ONPREM_CA_CERT > "$WORK/ca.crt"
+export TF_VAR_alert_email=$(gv ALERT_EMAIL) TF_VAR_ca_cert_file="$WORK/ca.crt"
+rootvars() {   # 루트 이름 → 그 루트의 TF_VAR_*(선언하지 않은 루트는 Terraform 이 무시한다)
+  export TF_VAR_profile=dr TF_VAR_account_id=$(gv DR_ACCOUNT_ID)
+  case $1 in
+    backup)  export TF_VAR_profile=bk TF_VAR_account_id=$(gv BK_ACCOUNT_ID) TF_VAR_dr_account_id=$(gv DR_ACCOUNT_ID) \
+               TF_VAR_lock_mode=$(gv BK_LOCK_MODE GOVERNANCE) TF_VAR_restore_read_enabled=$(gv BK_RESTORE_READ_ENABLED false) ;;
+    dr-base) export TF_VAR_onprem_egress_cidrs=$(gv ONPREM_EGRESS_CIDRS '[]') TF_VAR_kms_admin_users=$(gv KMS_ADMIN_USERS '[]') ;;
+    site)    export TF_VAR_admin_cidrs=$(gv ADMIN_CIDRS '[]') TF_VAR_allowed_cidrs=$(gv ALLOWED_CIDRS '[]') \
+               TF_VAR_eks_admin_principal_arns=$(gv EKS_ADMIN_ARNS '[]') ;;
+  esac
 }
 
 echo "== DRS 원본 서버(DR 계정)"
@@ -52,7 +62,7 @@ for root in site-apps site dr-base backup; do
     cd "$WORK/$root"
     terraform init -input=false -backend-config="profile=dr" >/dev/null
     if [ -z "$(terraform state list 2>/dev/null)" ]; then echo "  자원 없음 — 건너뜀"; exit 0; fi
-    vf=$(tfvars "$root"); args=(-input=false); [ -n "$vf" ] && args+=(-var-file "$vf")
+    rootvars "$root"; args=(-input=false)
     if $YES; then
       # force_destroy · force_delete 는 state 에 들어가야 destroy 가 따른다 — 그 자원만 먼저 적용(다른 변경은 하지 않는다)
       targets=()
