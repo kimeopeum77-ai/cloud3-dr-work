@@ -7,7 +7,7 @@ delete table inet netseg_local
 table inet netseg_local {
   set admins {                                               # 공통편 부록 B
     type ipv4_addr
-    elements = { 192.168.33.119 }
+    elements = { 192.168.31.124 }
   }
   chain input {
     type filter hook input priority filter; policy drop;
@@ -25,18 +25,18 @@ table ip netseg_nat {
   # 2 관리 웹 · 67 Wazuh agent(등록 PC 만) · 23 백본 DNS · 40 · 47 gw 인터넷 출구
   chain prerouting {
     type nat hook prerouting priority dstnat; policy accept;
-    iifname $IF_BB ip daddr 192.168.33.234 ip saddr @admins tcp dport { 80, 443 } dnat to 192.168.40.10
-    iifname $IF_BB ip daddr 192.168.33.234 ip saddr @agents tcp dport { 1514, 1515 } dnat to 192.168.40.10
-    iifname $IF_BB ip daddr 192.168.33.234 meta l4proto { tcp, udp } th dport 53 dnat to 192.168.40.12
+    iifname $IF_BB ip daddr 192.168.31.127 ip saddr @admins tcp dport { 80, 443 } dnat to 192.168.40.10
+    iifname $IF_BB ip daddr 192.168.31.127 ip saddr @agents tcp dport { 1514, 1515 } dnat to 192.168.40.10
+    iifname $IF_BB ip daddr 192.168.31.127 meta l4proto { tcp, udp } th dport 53 dnat to 192.168.40.12
   }
   set admins {                                               # 관리 웹 — 관리자 전원
     type ipv4_addr
-    elements = { 192.168.33.131, 192.168.33.133, 192.168.33.132, 192.168.33.119 }
+    elements = { 192.168.31.115, 192.168.31.116, 192.168.31.121, 192.168.31.124 }
   }
   set agents {                                               # 67 Wazuh agent — 관리자 PC + AGENT_PC
     type ipv4_addr
-    elements = { 192.168.33.131, 192.168.33.133, 192.168.33.132,
-                 192.168.33.119, 192.168.33.121, 192.168.33.135 }
+    elements = { 192.168.31.115, 192.168.31.116, 192.168.31.121,
+                 192.168.31.124, 192.168.33.121, 192.168.31.112 }
   }
   chain postrouting {
     type nat hook postrouting priority srcnat; policy accept;

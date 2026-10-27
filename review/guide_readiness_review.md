@@ -49,7 +49,7 @@
 | 15 | A-3 ① (L1548~1560) | "Docker CE · AWS CLI · aws_signing_helper · rclone 을 미리 깐다"는데 상자엔 `dnf install` 도 저장소 추가도 반입 경로도 없다. `sed … docker-ce.repo` 는 파일이 없으면 아무 일도 안 한다 | 설치 명령을 상자에(4.8 ④ 경로 포함) |
 | 16 | C-7 (L2312) | `packer build -only='vmware-iso.*'` — 1.4 의 [관리자 PC]=WSL 인데 VMware 빌더는 Windows 쪽 | 기계 표시 · packer 반입 여부(4.7) |
 | 17 | B-8 (L1794) | `sudo k3s kubectl … run nosig` — sec-1 인지 itam-node 인지 없음. L1791 "PolicyReport 를 본 뒤"도 명령 없음 | `[VM: sec-1]` + `kubectl get policyreport -A` |
-| 18 | D-2 ⑥ (L917~927) | `# [rt-data]` 가 1.4 표기(`[VM: rt-data]`)가 아닌 주석. 다음 홉 `192.168.33.234` 가 무엇인지 정의 없음(L1451 도) | 표기 통일, 주소 뜻을 2.1 · 4.11 에 |
+| 18 | D-2 ⑥ (L917~927) | `# [rt-data]` 가 1.4 표기(`[VM: rt-data]`)가 아닌 주석. 다음 홉 `192.168.31.127` 가 무엇인지 정의 없음(L1451 도) | 표기 통일, 주소 뜻을 2.1 · 4.11 에 |
 
 ### D. 만드는 절차가 어디에도 없다
 
