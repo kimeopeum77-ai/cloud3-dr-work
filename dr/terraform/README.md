@@ -32,15 +32,35 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 `backup` 의 state 도 DR 전용 계정 버킷에 둔다(백엔드 프로필 `dr`, 공급자 프로필 `bk`). `backup` 을 `dr-base` 보다 먼저 — DR 계정의 CloudTrail 이 감사 버킷에 쓰려면 그 버킷 정책이 먼저 있어야 한다.
 
 
-### 바꿔 적용할 때 확인
+### 바꿔 적용할 때 — CI 가 plan, 관리자 PC 가 적용
 
-- 변수 파일은 저장소 밖(`~/dr-tfvars/`)이라 `example.tfvars` 에 줄이 더해져도 따라오지 않는다. 적용 전에 두 파일의 변수 이름을 비교한다. 빠진 변수는 기본값으로 바뀐다 — 2026-10-27 `bootstrap.tfvars` 에 `people` · `people_pgp_key_file` 이 없어 plan 이 팀원 사용자 4명(자원 12개)을 지우려 했다.
-- plan 에 `destroy` · `must be replaced` 가 있으면 적용하지 않고 원인을 먼저 찾는다.
-- PowerShell 에서는 `-var-file=` 인자를 따옴표로 감싼다. 감싸지 않으면 `.tfvars` 앞에서 인자가 갈라진다.
+`bootstrap-dr` · `dr-base` · `backup` 은 IAM · KMS · DRS · 백업 계정을 다루므로 CI 에 쓰기 권한을 주지 않는다(무료 비공개 저장소라 main 보호 규칙이 없다). 대신 plan 은 CI 가 만들고, 사람은 그 plan 을 명령 한 줄로 적용한다.
+
+1. PR — `dr-plan` 워크플로(`.github/workflows/dr-plan.yml`)가 읽기 전용 역할(`gh-dr-plan`)로 `bootstrap-dr` · `dr-base` 를 plan 하고 요약(추가 · 변경 · 삭제 · 교체와 자원 목록)을 PR 댓글로 남긴다.
+2. main 에 합치면 같은 plan 을 파일로 남긴다(실행 결과물 `plan-<루트>`, 하루 보관).
+3. 관리자 PC(PowerShell, 저장소 루트):
 
 ```powershell
-terraform plan "-var-file=$HOME\dr-tfvars\bootstrap.tfvars"
+.\dr\apply.ps1 dr-base        # main 의 plan 파일을 받아 그대로 적용
+.\dr\apply.ps1 bootstrap-dr
+.\dr\apply.ps1 backup         # GitHub 가 백업 계정에 닿지 않게(D3) 이 PC 에서 plan 한 뒤 적용
 ```
+
+`apply.ps1` 이 하는 일 — `aws` 로그인 확인(만료면 `aws login`), plan 뒤에 그 루트가 바뀌지 않았는지 확인, Terraform 판 확인(저장된 plan 은 같은 판에서만 적용된다 — 워크플로는 1.16.6), 변경 목록 표시, **삭제 · 교체가 있으면 멈춤**(의도한 경우만 `-AllowDestroy`), `yes` 를 받은 뒤 `terraform apply tfplan`. 저장된 plan 은 그 사이 state 가 바뀌었으면 Terraform 이 적용을 거부한다.
+
+변수의 원본은 저장소 변수다 — PC 의 `~/dr-tfvars/` 는 쓰지 않는다(2026-10-27 `bootstrap.tfvars` 에 `people` 이 빠져 plan 이 팀원 사용자 4명을 지우려 했다).
+
+| 저장소 변수 | 쓰는 루트 | 값 |
+|---|---|---|
+| `PLAN_ROLE_ARN` | 둘 다 | bootstrap-dr 출력 `gh_plan_role_arn` |
+| `DR_ACCOUNT_ID` | 셋 다 | DR 전용 계정 번호(bootstrap-dr · dr-base 의 `account_id`, backup 의 `dr_account_id`) |
+| `ALERT_EMAIL` | 셋 다 | 경보 메일 |
+| `DR_PEOPLE` | bootstrap-dr | 팀원 IAM 사용자, JSON 목록 |
+| `ONPREM_EGRESS_CIDRS` · `KMS_ADMIN_USERS` | dr-base | JSON 목록 |
+| `ONPREM_CA_CERT` | dr-base · backup | 온프레미스 CA 공개 인증서 PEM(B-3) |
+| `BK_LOCK_MODE` · `BK_RESTORE_READ_ENABLED` | backup | `GOVERNANCE` · `false` 등 |
+
+`dr-plan` 은 `PLAN_ROLE_ARN` · `DR_ACCOUNT_ID` 가 없으면 건너뛴다. 처음 한 번(`init -migrate-state` 등)과 state 이전은 위 "처음 한 번" 절처럼 손으로 한다.
 
 ## 복구 사이트(GitHub Actions)
 

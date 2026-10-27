@@ -44,8 +44,9 @@ locals {
 
 data "aws_iam_policy_document" "gh_trust" {
   for_each = {
-    plan  = "repo:${local.repo}:pull_request"        # PR 에서는 plan 만
-    apply = "repo:${local.repo}:ref:refs/heads/main" # main 에 합쳐진 것만 apply — 무료 비공개 저장소라 보호 규칙이 없다. APPLY_ROLE_ARN 은 훈련 때만 넣는다
+    # plan 은 읽기 전용(ReadOnlyAccess) — PR 의 plan 과, main 에서 사람이 적용할 plan 파일을 만드는 dr-plan 워크플로가 맡는다
+    plan  = ["repo:${local.repo}:pull_request", "repo:${local.repo}:ref:refs/heads/main"]
+    apply = ["repo:${local.repo}:ref:refs/heads/main"] # main 에 합쳐진 것만 apply — 무료 비공개 저장소라 보호 규칙이 없다. APPLY_ROLE_ARN 은 훈련 때만 넣는다
   }
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -61,7 +62,7 @@ data "aws_iam_policy_document" "gh_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [each.value]
+      values   = each.value
     }
   }
 }
