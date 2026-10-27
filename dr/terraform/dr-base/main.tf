@@ -373,6 +373,17 @@ resource "aws_guardduty_detector" "this" {
   enable = true
 }
 
+# 기본 탐지(CloudTrail 관리 이벤트 · VPC 흐름 · DNS)만 쓴다. 새 탐지기는 추가 보호 기능을 모두 켜므로 끄는 것을 코드에 둔다
+# (2026-10-27 조회 때 S3 데이터 이벤트 · EKS 감사 · EBS 악성코드 · RDS · Lambda 가 켜져 있었다). 재해 기간의 EKS 감사 로그는
+# GuardDuty 가 아니라 클러스터 제어부 로그로 남긴다(site 의 EKS 모듈 기본 enabled_log_types = audit · api · authenticator)
+resource "aws_guardduty_detector_feature" "this" {
+  for_each = toset(["S3_DATA_EVENTS", "EKS_AUDIT_LOGS", "EBS_MALWARE_PROTECTION", "RDS_LOGIN_EVENTS", "LAMBDA_NETWORK_LOGS", "RUNTIME_MONITORING"])
+
+  detector_id = aws_guardduty_detector.this.id
+  name        = each.value
+  status      = "DISABLED"
+}
+
 resource "aws_cloudtrail" "dr" {
   name                          = "dr-account"
   s3_bucket_name                = local.trail_bucket
