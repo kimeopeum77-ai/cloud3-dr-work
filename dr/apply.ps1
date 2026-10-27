@@ -9,6 +9,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Repo = 'kimeopeum77-ai/cloud3-dr-work'
+# terraform · gh 의 출력(UTF-8)을 그대로 읽는다 — 콘솔 기본(한국어 Windows 는 CP949)으로 읽으면 한글 설명이 깨져 JSON 해석이 실패한다
+$prevEnc = [Console]::OutputEncoding
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 function Check($what) { if ($LASTEXITCODE -ne 0) { throw "$what 실패(종료 코드 $LASTEXITCODE)" } }
 foreach ($c in 'git', 'gh', 'aws', 'terraform') {
@@ -85,5 +89,6 @@ try {
 }
 finally {
   Pop-Location
+  [Console]::OutputEncoding = $prevEnc
   Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 }
