@@ -1,4 +1,4 @@
-# 백업 · 감사 계정 — 사람이 관리자로 적용한다(3차 D-6 · B-4 · E-3 · C-8). 무료 플랜 그대로
+# 백업 · 감사 계정 — 사람이 관리자로 적용한다(3차 D-6 · B-4 · E-3 · C-8). 유료 플랜(2026-10-27 전환 — GuardDuty 를 쓰려고)
 # 복구 사이트를 다루는 사람 · GitHub 역할은 이 계정에 권한이 없다(D3)
 
 data "aws_caller_identity" "me" {}
@@ -310,6 +310,42 @@ resource "aws_cloudwatch_event_rule" "tamper" {
 
 resource "aws_cloudwatch_event_target" "tamper" {
   rule = aws_cloudwatch_event_rule.tamper.name
+  arn  = aws_sns_topic.alerts.arn
+}
+
+# ── GuardDuty(C-8) — 평소 사람이 보지 않는 계정의 자격 증명 탈취 · 이상 API · 덤프 버킷 이상 접근을 찾는다
+# 기본 탐지(CloudTrail 관리 이벤트 · VPC 흐름 · DNS)는 탐지기를 켜면 함께 켜진다. 이 계정의 핵심은 덤프 버킷이므로
+# S3 데이터 이벤트를 더한다. 이 계정에 없는 자원(EKS · EC2 · RDS · Lambda)의 보호는 끈다 — 새 탐지기는 기본으로 모두 켜진다
+resource "aws_guardduty_detector" "this" {
+  enable = true
+}
+
+resource "aws_guardduty_detector_feature" "this" {
+  for_each = {
+    S3_DATA_EVENTS         = "ENABLED"
+    EKS_AUDIT_LOGS         = "DISABLED"
+    EBS_MALWARE_PROTECTION = "DISABLED"
+    RDS_LOGIN_EVENTS       = "DISABLED"
+    LAMBDA_NETWORK_LOGS    = "DISABLED"
+    RUNTIME_MONITORING     = "DISABLED"
+  }
+  detector_id = aws_guardduty_detector.this.id
+  name        = each.key
+  status      = each.value
+}
+
+# 심각도 7 이상(High · Critical)만 메일로 — 변조 경보와 같은 주제
+resource "aws_cloudwatch_event_rule" "guardduty_high" {
+  name = "backup-guardduty-high"
+  event_pattern = jsonencode({
+    source      = ["aws.guardduty"]
+    detail-type = ["GuardDuty Finding"]
+    detail      = { severity = [{ numeric = [">=", 7] }] }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "guardduty_high" {
+  rule = aws_cloudwatch_event_rule.guardduty_high.name
   arn  = aws_sns_topic.alerts.arn
 }
 
