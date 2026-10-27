@@ -7,7 +7,7 @@
 | 순서 | 루트 | 계정 | 누가 · 언제 | 만드는 것 | 카드 |
 |---|---|---|---|---|---|
 | 1 | `bootstrap-dr` | DR 전용 | 사람(관리자) · 한 번 | state 버킷 · GitHub OIDC 역할(plan · apply · 이미지 빌드) · 예산 경보 · 팀원 IAM 사용자(읽기 전용 · MFA 필수) | B-2 · D-3 · C-7 · 4.2 |
-| 2 | `backup` | 백업 · 감사 | 사람(관리자) · 한 번 | 덤프 버킷(Object Lock 기본 30일 · 35일 수명 주기) · 감사 버킷 · CloudTrail · Roles Anywhere(`dump-put` · `restore-read`) · 변경 시도 경보 · 사람 사용자 + `bk-admin` | D-6 · E-3 · B-4 · C-8 |
+| 2 | `backup` | 백업 · 감사 | 사람(관리자) · 한 번 | 덤프 버킷(Object Lock 기본 30일 · 35일 수명 주기) · 감사 버킷 · CloudTrail · Roles Anywhere(`dump-put` · `restore-read`) · 변경 시도 경보 · GuardDuty(기본 탐지 + S3 데이터 이벤트, 심각도 7 이상 메일) · 사람 사용자 + `bk-admin` | D-6 · E-3 · B-4 · C-8 |
 | 3 | `dr-base` | DR 전용 | 사람(관리자) · 늘 켜 둠 | KMS 키 · DRS 복제 설정(스테이징 VPC · 1500 보안 그룹 · 시점 정책) · ECR · 공개 영역 · Roles Anywhere(`drs-agent-install` · `ecr-push` · `acme-dns` · `grafana-read`) · 복구 사이트용 역할 · GuardDuty · CloudTrail · 경보 | B-9 · D-7 · B-4 · D-5 · C-6 · C-8 |
 | 4 | `site` | DR 전용 | GitHub Actions(`gh-dr-apply`) · 재해 · 훈련 때 세우고 그날 지움 | 복구 VPC · (침해 모드) 클린룸 VPC · EKS Auto Mode · ALB · 대상 그룹 · (조건부) WAF · 사설 영역 · (전환 때) 공개 이름 | D-8 · C-4 · D-9 · D-11 |
 | 5 | `site-apps` | DR 전용 | GitHub Actions · site 다음 | Kyverno · Argo CD(온프레미스와 같은 차트 · 값) · DR 앱 다섯 · TargetGroupBinding · Kyverno 의 ECR 읽기(Pod Identity) | C-5 |
