@@ -16,7 +16,7 @@ table inet netseg {
 
     # ── 구간 사이 통신 — 번호 · 이름 · 근거는 matrix.yml
     # 2 관리 웹 접근
-    ip saddr { 192.168.33.131, 192.168.33.133, 192.168.33.132, 192.168.33.119 } ip daddr 192.168.40.10 tcp dport { 80, 443 } accept
+    ip saddr { 192.168.31.115, 192.168.31.116, 192.168.31.121, 192.168.31.124 } ip daddr 192.168.40.10 tcp dport { 80, 443 } accept
     # 3 프록시 → GLPI
     ip saddr 192.168.40.10 ip daddr 192.168.10.11 tcp dport 80 accept
     # 4 프록시 → OCS
@@ -54,9 +54,9 @@ table inet netseg {
     # 21 Grafana → Zabbix API
     ip saddr 192.168.30.15 ip daddr 192.168.40.10 tcp dport 443 accept
     # 23 내부 DNS 질의
-    ip saddr { 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24, 192.168.60.0/24, 192.168.33.0/24 } ip daddr $DNS tcp dport 53 accept
+    ip saddr { 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24, 192.168.60.0/24, 192.168.31.0/24 } ip daddr $DNS tcp dport 53 accept
     # 23 내부 DNS 질의
-    ip saddr { 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24, 192.168.60.0/24, 192.168.33.0/24 } ip daddr $DNS udp dport 53 accept
+    ip saddr { 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24, 192.168.60.0/24, 192.168.31.0/24 } ip daddr $DNS udp dport 53 accept
     # 24 내부 NTP 동기화
     ip saddr $SEGS ip daddr $DNS udp dport 123 accept
     # 25 Zabbix Agent 능동 보고
@@ -70,17 +70,17 @@ table inet netseg {
     # 29 Wazuh Agent 등록
     ip saddr $SEGS ip daddr 192.168.20.12 tcp dport 1515 accept
     # 30 라우터 DNS 질의
-    ip saddr { 192.168.33.194, 192.168.33.237, 192.168.33.235, 192.168.33.142, 192.168.33.238 } ip daddr $DNS tcp dport 53 accept
+    ip saddr { 192.168.31.125, 192.168.31.126, 192.168.31.129, 192.168.31.128, 192.168.31.130 } ip daddr $DNS tcp dport 53 accept
     # 30 라우터 DNS 질의
-    ip saddr { 192.168.33.194, 192.168.33.237, 192.168.33.235, 192.168.33.142, 192.168.33.238 } ip daddr $DNS udp dport 53 accept
+    ip saddr { 192.168.31.125, 192.168.31.126, 192.168.31.129, 192.168.31.128, 192.168.31.130 } ip daddr $DNS udp dport 53 accept
     # 31 라우터 NTP 동기화
-    ip saddr { 192.168.33.194, 192.168.33.237, 192.168.33.235, 192.168.33.142, 192.168.33.238 } ip daddr $DNS udp dport 123 accept
+    ip saddr { 192.168.31.125, 192.168.31.126, 192.168.31.129, 192.168.31.128, 192.168.31.130 } ip daddr $DNS udp dport 123 accept
     # 32 라우터 Zabbix Agent 보고
-    ip saddr { 192.168.33.194, 192.168.33.237, 192.168.33.234, 192.168.33.142, 192.168.33.238 } ip daddr 192.168.30.11 tcp dport 10051 accept
+    ip saddr { 192.168.31.125, 192.168.31.126, 192.168.31.127, 192.168.31.128, 192.168.31.130 } ip daddr 192.168.30.11 tcp dport 10051 accept
     # 33 라우터 Wazuh Agent 보고
-    ip saddr { 192.168.33.194, 192.168.33.235, 192.168.33.234, 192.168.33.142, 192.168.33.238 } ip daddr 192.168.20.12 tcp dport 1514 accept
+    ip saddr { 192.168.31.125, 192.168.31.129, 192.168.31.127, 192.168.31.128, 192.168.31.130 } ip daddr 192.168.20.12 tcp dport 1514 accept
     # 35 라우터 Wazuh Agent 등록
-    ip saddr { 192.168.33.194, 192.168.33.235, 192.168.33.234, 192.168.33.142, 192.168.33.238 } ip daddr 192.168.20.12 tcp dport 1515 accept
+    ip saddr { 192.168.31.125, 192.168.31.129, 192.168.31.127, 192.168.31.128, 192.168.31.130 } ip daddr 192.168.20.12 tcp dport 1515 accept
     # 38 패키지 미러
     ip saddr $SEGS ip daddr 192.168.40.15 tcp dport 80 accept
     # 39 설정 저장소(Gitea) — ansible-pull · Argo CD · 이미지
@@ -96,9 +96,9 @@ table inet netseg {
     # 62 컨테이너 이미지 캐시(docker.io · quay.io · 자체)
     ip saddr { 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.50.0/24 } ip daddr 192.168.40.15 tcp dport { 5000, 5001, 5002 } accept
     # 63 라우터 → 설정 저장소
-    ip saddr { 192.168.33.194, 192.168.33.235, 192.168.33.234, 192.168.33.142, 192.168.33.238 } ip daddr 192.168.20.13 tcp dport 3000 accept
+    ip saddr { 192.168.31.125, 192.168.31.129, 192.168.31.127, 192.168.31.128, 192.168.31.130 } ip daddr 192.168.20.13 tcp dport 3000 accept
     # 67 관리자 · agent PC Wazuh Agent(관리 VIP 경유)
-    ip saddr { 192.168.33.131, 192.168.33.133, 192.168.33.132, 192.168.33.119, 192.168.33.121, 192.168.33.135 } ip daddr 192.168.40.10 tcp dport { 1514, 1515 } accept
+    ip saddr { 192.168.31.115, 192.168.31.116, 192.168.31.121, 192.168.31.124, 192.168.33.121, 192.168.31.112 } ip daddr 192.168.40.10 tcp dport { 1514, 1515 } accept
     # 68 프록시 → Wazuh Agent 중계
     ip saddr 192.168.40.10 ip daddr 192.168.20.12 tcp dport { 1514, 1515 } accept
     # 69 바깥 HTTPS 프록시
