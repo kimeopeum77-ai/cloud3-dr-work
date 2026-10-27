@@ -36,7 +36,7 @@ table ip netseg_nat {
   set agents {                                               # 67 Wazuh agent — 관리자 PC + AGENT_PC
     type ipv4_addr
     elements = { 192.168.31.115, 192.168.31.116, 192.168.31.121,
-                 192.168.31.124, 192.168.33.121, 192.168.31.112 }
+                 192.168.31.124, 192.168.31.113, 192.168.31.112 }
   }
   chain postrouting {
     type nat hook postrouting priority srcnat; policy accept;
