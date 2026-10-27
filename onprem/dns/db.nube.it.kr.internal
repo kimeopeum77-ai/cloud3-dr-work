@@ -1,7 +1,7 @@
 $TTL 300
-@   IN SOA  ns1.test.internal. admin.test.internal. ( 2026100901 3600 600 604800 300 )
-    IN NS   ns1.test.internal.
-    IN NS   ns2.test.internal.
+@   IN SOA  ns1.nube.it.kr. admin.nube.it.kr. ( 2026100901 3600 600 604800 300 )
+    IN NS   ns1.nube.it.kr.
+    IN NS   ns2.nube.it.kr.
 ; 앱 이름 — 모두 edge 관리 VIP. 서비스는 edge 가 이름으로 나눠 보낸다
 keycloak    IN A 192.168.40.10
 web         IN A 192.168.40.10   ; 점검 웹

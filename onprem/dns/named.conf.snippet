@@ -1,7 +1,7 @@
 // view "internal" { … } 안에
 zone "nube.it.kr" {
     type master;
-    file "db.nube.it.kr.internal";   // test.internal 영역 파일과 같은 폴더(상대 경로는 options directory 기준)
+    file "db.nube.it.kr.internal";   // nube.it.kr 영역 파일과 같은 폴더(상대 경로는 options directory 기준)
     allow-transfer { key xfer-backbone; 192.168.40.14; };
     also-notify { 192.168.40.14; };
 };

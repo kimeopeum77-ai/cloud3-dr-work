@@ -8,10 +8,10 @@ jobs:
     runs-on: build
     env:
       PKG: http://192.168.20.13:3000/api/packages/netseg/generic
-      IMG: gitea.test.internal/web/compweb
+      IMG: gitea.nube.it.kr/web/compweb
       ECR: ${{ vars.ECR_REGISTRY }}            # <DR 계정>.dkr.ecr.ap-northeast-2.amazonaws.com — 저장소 변수
       HTTPS_PROXY: http://192.168.40.15:3128
-      NO_PROXY: .test.internal,192.168.0.0/16,127.0.0.1
+      NO_PROXY: .nube.it.kr,192.168.0.0/16,127.0.0.1
       AWS_PROFILE: ecr-push
       AWS_CONFIG_FILE: /tmp/aws/config
     steps:
@@ -38,10 +38,10 @@ jobs:
       - name: 취약점 검사 — DB 는 gw ghcr 캐시(5004)에서
         run: |
           trivy image --exit-code 1 --severity CRITICAL --ignore-unfixed \
-            --db-repository gw.test.internal:5004/aquasecurity/trivy-db:2 "$IMG:$V"
+            --db-repository gw.nube.it.kr:5004/aquasecurity/trivy-db:2 "$IMG:$V"
       - name: Gitea 레지스트리에 넣기
         run: |
-          echo "${{ secrets.REGISTRY_PUSH_TOKEN }}" | docker login gitea.test.internal -u ci --password-stdin
+          echo "${{ secrets.REGISTRY_PUSH_TOKEN }}" | docker login gitea.nube.it.kr -u ci --password-stdin
           docker push -q "$IMG:$V"
           D=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMG:$V"); echo "D=${D#*@}" >> "$GITHUB_ENV"
       - name: CI 키 서명(폐쇄망 — 투명성 로그 없음, Kyverno 가 읽는 형식)
@@ -58,6 +58,6 @@ jobs:
           printf '[profile ecr-push]\nregion = ap-northeast-2\ncredential_process = aws_signing_helper credential-process --certificate /etc/pki/rolesanywhere/runner.crt --private-key /etc/pki/rolesanywhere/runner.key --trust-anchor-arn %s --profile-arn %s --role-arn %s\n' \
             "${{ vars.RA_TRUST_ANCHOR_ARN }}" "${{ vars.RA_PROFILE_ARN }}" "${{ vars.RA_ECR_PUSH_ROLE_ARN }}" > /tmp/aws/config
           printf '{"credHelpers":{"%s":"ecr-login"}}' "$ECR" > ~/.docker/config.json
-          echo "${{ secrets.REGISTRY_PUSH_TOKEN }}" | cosign login gitea.test.internal -u ci --password-stdin
+          echo "${{ secrets.REGISTRY_PUSH_TOKEN }}" | cosign login gitea.nube.it.kr -u ci --password-stdin
           cosign copy --force "$IMG@$D" "$ECR/compweb:$V"
           echo "다이제스트 $D — 릴리스 담당자 서명(B-8) 차례"

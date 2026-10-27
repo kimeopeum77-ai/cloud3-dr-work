@@ -16,7 +16,7 @@ spec:
         operations: [CREATE, UPDATE]
         resources: [pods]
   matchImageReferences:
-    - glob: "gitea.test.internal/*"                        # 온프레미스 — Gitea 레지스트리
+    - glob: "gitea.nube.it.kr/*"                        # 온프레미스 — Gitea 레지스트리
     - glob: "*.dkr.ecr.ap-northeast-2.amazonaws.com/*"     # 복구 사이트 — ECR(같은 다이제스트 · 같은 서명)
   credentials:
     providers: [amazon]                                    # ECR 에서 서명을 읽는다(Pod Identity — site-apps)

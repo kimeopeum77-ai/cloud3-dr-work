@@ -113,7 +113,7 @@ data "aws_iam_policy_document" "gh_apply" {
     actions   = ["s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
     resources = [aws_s3_bucket.state.arn, "${aws_s3_bucket.state.arn}/site/*", "${aws_s3_bucket.state.arn}/site-apps/*"]
   }
-  # 영역 지우기는 막지 않는다 — site 가 사설 영역(test.internal)을 그날 지운다. 공개 영역만 dr-base 가 막는다(protect-public-zone)
+  # 영역 지우기는 막지 않는다 — site 가 사설 영역(nube.it.kr)을 그날 지운다. 공개 영역만 dr-base 가 막는다(protect-public-zone)
   statement {
     sid       = "NeverFromCI"
     effect    = "Deny"

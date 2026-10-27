@@ -32,7 +32,7 @@
 | 22(1) | `onprem/ci/release.yml` | cosign 받은 이름 ↔ 저장 이름, `--ignore-missing` 으로 검사가 조용히 빠질 수 있음 | 보류 | `tools-sha256/1/SHA256SUMS` 를 어떤 이름으로 쓰는지 문서에 없다 — 실제 파일을 보고 정한다 |
 | 23(1) · 54(2) · 85(파일) | sec-1 `stacks/runner/config.yaml` | '빌드 작업만 소켓' 주석이 틀림 | 반영 | 주석만 '라벨을 가리지 않아 ci 작업에도 붙는다' 로. 러너를 나누는 구성 변경은 하지 않음 |
 | 77(파일) | 같은 파일 | build 이미지에 docker CLI · node 없음 | 기각 | release.yml 이 docker CLI 를 Gitea generic 에서 받고, JS 액션(`uses:`)을 쓰지 않는다(소스는 API 로 받음) |
-| 24(1) | 가이드 B-8 ② | 대상이 Gitea 뿐이라 함 ↔ 파일은 ECR 도 | 반영 | '`gitea.test.internal/*` 와 ECR `*.dkr.ecr.ap-northeast-2.amazonaws.com/*`' |
+| 24(1) | 가이드 B-8 ② | 대상이 Gitea 뿐이라 함 ↔ 파일은 ECR 도 | 반영 | '`gitea.nube.it.kr/*` 와 ECR `*.dkr.ecr.ap-northeast-2.amazonaws.com/*`' |
 | 56(2) | `onprem/gitops/policies/verify-images.yaml` | Deny 로 바꾸는 시점이 카드와 반대 | 반영 | 주석을 'PolicyReport 확인 → [Deny] → B-8 확인' 순서로 |
 | 26(1) · 57(2) | 가이드 A-8 | '공식 이미지' ↔ 명령은 `postgres-ko:18` | 반영 | 표 · 본문을 'db-b 의 `postgres-ko:18` 이미지' 로, sleep 주석은 '공식 postgres 이미지 기반' |
 | 27(1) | backup/main.tf 수명 주기 주석 | Object Lock 은 규칙을 지키지 않음 | 반영 | 주석을 '규칙은 바꾸거나 지울 수 있어 변경 시도 경보(C-8)가 본다' 로 |

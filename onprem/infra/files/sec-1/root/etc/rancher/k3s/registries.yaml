@@ -2,19 +2,19 @@
 # 공식 이미지는 gw 캐시(5000 docker.io · 5001 quay.io · 5004 ghcr.io), 자체 이미지는 Gitea
 mirrors:
   docker.io:
-    endpoint: ["https://gw.test.internal:5000"]
+    endpoint: ["https://gw.nube.it.kr:5000"]
   quay.io:
-    endpoint: ["https://gw.test.internal:5001"]
+    endpoint: ["https://gw.nube.it.kr:5001"]
   ghcr.io:
-    endpoint: ["https://gw.test.internal:5004"]
+    endpoint: ["https://gw.nube.it.kr:5004"]
 configs:
-  "gw.test.internal:5000":
+  "gw.nube.it.kr:5000":
     tls: { ca_file: /etc/pki/ca-trust/source/anchors/registry-ca.crt }
-  "gw.test.internal:5001":
+  "gw.nube.it.kr:5001":
     tls: { ca_file: /etc/pki/ca-trust/source/anchors/registry-ca.crt }
-  "gw.test.internal:5004":
+  "gw.nube.it.kr:5004":
     tls: { ca_file: /etc/pki/ca-trust/source/anchors/registry-ca.crt }
-  "gitea.test.internal":
+  "gitea.nube.it.kr":
     tls: { ca_file: /etc/pki/ca-trust/source/anchors/web-ca.crt }
     auth:
       username: pull

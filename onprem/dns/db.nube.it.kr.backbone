@@ -1,8 +1,8 @@
 $TTL 300
-@   IN SOA  ns1.test.internal. admin.test.internal. ( 2026102301 3600 600 604800 300 )
-    IN NS   ns1.test.internal.
-    IN NS   ns2.test.internal.
-; 백본 뷰 — 관리자 PC 는 rt-dmz 주소로(2차 test.internal 백본 뷰와 같은 방식)
+@   IN SOA  ns1.nube.it.kr. admin.nube.it.kr. ( 2026102301 3600 600 604800 300 )
+    IN NS   ns1.nube.it.kr.
+    IN NS   ns2.nube.it.kr.
+; 백본 뷰 — 관리자 PC 는 rt-dmz 주소로(2차 nube.it.kr 백본 뷰와 같은 방식)
 keycloak    IN A 192.168.31.127
 web         IN A 192.168.31.127   ; 점검 웹
 glpi        IN A 192.168.31.127
