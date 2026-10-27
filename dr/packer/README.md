@@ -26,6 +26,8 @@ packer build -only='vmware-iso.*' -var build_password='<임시 비밀번호>' . 
 
 VMware 빌드 계정 `packer` 는 빌드 끝에 잠긴다. ISO 는 관리자 PC 에 받아 둔 경로를 `-var iso_url=file:///…` 로 주면 빠르다(sha256 은 템플릿에 고정).
 
-## 확인한 것(2026-10-08)
+## 확인한 것
 
-`packer validate` 통과. 실제 빌드(AWS · VMware)는 하지 않았다.
+- 2026-10-08 — `packer validate` 통과.
+- 2026-10-27 — `golden-image` 워크플로(run 40432618961)로 AWS 빌드 성공, 11분. AMI `ami-017a2dccdde454a9a`(원본 Rocky 공식 `ami-0ed6cd3fecc849a03`, 패키지 `el9_7`). 서브넷을 지정하지 않아 DR 전용 계정의 기본 VPC 에서 임시 EC2 를 띄우고, 끝에 임시 EC2 · 키페어 · 보안 그룹을 지웠다. 처음 실행은 OIDC 신뢰의 sub 형식이 맞지 않아 역할을 맡지 못했다(#29 에서 고침).
+- VMware 빌드는 하지 않았다.

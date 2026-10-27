@@ -31,6 +31,17 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 
 `backup` 의 state 도 DR 전용 계정 버킷에 둔다(백엔드 프로필 `dr`, 공급자 프로필 `bk`). `backup` 을 `dr-base` 보다 먼저 — DR 계정의 CloudTrail 이 감사 버킷에 쓰려면 그 버킷 정책이 먼저 있어야 한다.
 
+
+### 바꿔 적용할 때 확인
+
+- 변수 파일은 저장소 밖(`~/dr-tfvars/`)이라 `example.tfvars` 에 줄이 더해져도 따라오지 않는다. 적용 전에 두 파일의 변수 이름을 비교한다. 빠진 변수는 기본값으로 바뀐다 — 2026-10-27 `bootstrap.tfvars` 에 `people` · `people_pgp_key_file` 이 없어 plan 이 팀원 사용자 4명(자원 12개)을 지우려 했다.
+- plan 에 `destroy` · `must be replaced` 가 있으면 적용하지 않고 원인을 먼저 찾는다.
+- PowerShell 에서는 `-var-file=` 인자를 따옴표로 감싼다. 감싸지 않으면 `.tfvars` 앞에서 인자가 갈라진다.
+
+```powershell
+terraform plan "-var-file=$HOME\dr-tfvars\bootstrap.tfvars"
+```
+
 ## 복구 사이트(GitHub Actions)
 
 저장소 루트 `.github/workflows/dr-site.yml`(모노레포라 GitHub 가 읽는 루트에 둔다 — `dr/terraform/site` · `site-apps` 가 바뀔 때만 돈다) — PR 에서는 plan, main 에 합쳐지면 site → site-apps 를 apply, 수동 실행은 입력 `action` 으로 `apply`(기본 — 변수만 바꾼 전환 · WAF) 또는 `destroy`(site-apps → site 순서로 지운다). main 합치기는 저장소 보호 규칙으로 **승인 3명**(5명 중 3명) — GitHub 무료 플랜에서는 공개 저장소에서만 걸 수 있다(비공개면 유료 플랜). **지금 저장소(비공개 · 무료)에는 이 규칙이 없다**(API 403, 2026-10-22 확인) — 쓰기 권한이면 누구나 main 에 넣을 수 있으므로 `APPLY_ROLE_ARN` 은 훈련 때만 넣고 끝나면 지운다. 저장소 변수: `PLAN_ROLE_ARN` · `APPLY_ROLE_ARN`(bootstrap 출력), `ADMIN_CIDRS` · `ALLOWED_CIDRS`(JSON 목록), `DNS_SWITCHED` · `WAF_ENABLED` · `CLEANROOM_ENABLED`, `EKS_ADMIN_ARNS`(JSON 목록) — `PLAN_ROLE_ARN` · `APPLY_ROLE_ARN` 이 비어 있으면 워크플로는 건너뛴다. OIDC 신뢰는 bootstrap-dr 변수 `github_org` · `tf_repo` · `image_repo`(기본 `kimeopeum77-ai` / `cloud3-dr-work`)와 번호 `github_org_id` · `tf_repo_id` · `image_repo_id`로 정한다 — 저장소의 OIDC sub 가 변경 불가 형식(`repo:<계정>@<번호>/<저장소>@<번호>:…`)이기 때문이다 — 세 역할(plan · apply · 이미지)이 같은 저장소를 믿으므로 apply · 이미지 역할을 맡을 수 있는 main 합치기는 보호 규칙으로 막아야 한다. EKS API 는 관리 대역에만 열려 있어, 워크플로가 실행하는 동안만 러너 주소 `/32` 를 더했다가(`ci_runner_cidrs`) 끝나면 뺀다. `ADMIN_CIDRS` 는 30개까지(Keycloak `/admin` 허용 규칙을 3개씩 나눠 담는다).
