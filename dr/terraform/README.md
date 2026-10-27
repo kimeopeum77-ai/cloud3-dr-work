@@ -1,6 +1,6 @@
 # dr/terraform — 3차 재해 복구의 AWS 쪽
 
-구축 가이드(CLD-BUILD-DR) AWS 카드가 가리키는 Terraform 이다. 공식 공급자(aws 6.68 · helm 3.3 · kubernetes 3.3)와 공개 모듈(terraform-aws-modules/vpc 6.7.3 · eks 21.29.0)만 쓴다. 계정 번호는 코드(.tf)에 없다 — 프로필이 계정을 정하고, 계정 번호 · 공인 IP 같은 실제 값은 `env/<루트>.tfvars` 에 둔다(비밀 값은 두지 않는다).
+구축 가이드(CLD-BUILD-DR) AWS 카드가 가리키는 Terraform 이다. 공식 공급자(aws 6.68 · helm 3.3 · kubernetes 3.3)와 공개 모듈(terraform-aws-modules/vpc 6.7.3 · eks 21.29.0)만 쓴다. 계정 번호는 코드(.tf)에 없다 — 프로필이 계정을 정하고, 계정 번호 · 공인 IP 같은 실제 값은 GitHub 저장소 변수에 둔다(비밀 값은 두지 않는다 — 아래 "바꿔 적용할 때"의 표).
 
 ## 루트 다섯 — 순서대로
 
@@ -16,7 +16,9 @@ GitHub 역할에는 IAM 쓰기가 없다 — 복구 사이트가 쓰는 역할�
 
 골든 이미지(AMI)는 Terraform 이 아니라 Packer 로 굽는다 — `../packer/`(C-7).
 
-## 처음 한 번(관리자 PC)
+## 처음 한 번(관리자 PC) — 2026-10-21 적용 완료, 기록으로 둔다
+
+그때는 값을 PC 의 `~/dr-tfvars/` 에 두었다. 지금 값의 원본은 저장소 변수이고, 바꿔 적용할 때는 아래 `apply.ps1` 을 쓴다.
 
 ```bash
 mkdir -p ~/dr-tfvars
@@ -72,7 +74,7 @@ GitOps 저장소가 비공개면 저장소 **비밀** `GITOPS_TOKEN`(읽기 전�
 `site` 는 `dr-base`(3 — D-5 · B-9)가 만든 역할 · 공개 영역을 이름으로 찾으므로 그것이 먼저 적용되어 있어야 한다. 관리자 PC 에서 plan 만 볼 때(잠금을 걸지 않는다):
 
 ```bash
-cd site && terraform init -backend-config="profile=dr" && terraform plan -lock=false -var-file ~/dr-tfvars/site.tfvars
+cd site && terraform init -backend-config="profile=dr" && terraform plan -lock=false -var=profile=dr "-var=admin_cidrs=[\"<관리자 대역>/32\"]" "-var=allowed_cidrs=[\"<사용자 대역>/24\"]"   # 값은 example.tfvars 와 저장소 변수 ADMIN_CIDRS · ALLOWED_CIDRS
 ```
 
 ## 권한 · 순서에서 지킬 것
@@ -83,7 +85,7 @@ cd site && terraform init -backend-config="profile=dr" && terraform plan -lock=f
 - **site-apps 를 지울 때 Kyverno 가 마지막** — 이름공간 · TGB 가 Kyverno 에 기대게(`depends_on`) 해, 실패 시 거부 웹훅이 남아 지우기를 막지 않게 한다.
 - **흐름 로그** — 스테이징 · 복구 · 클린룸 VPC 모두 감사 버킷 `flow/` 로(C-8). 감사 버킷의 객체는 누구도 지울 수 없다(버킷 정책 `NoDelete`, 수명 주기 180일만).
 - **`kms-key-admin` 은 `kms_admin_users`(dr-base 변수)에 적은 IAM 사용자만 MFA 로 맡는다** — 계정 관리자 세션으로는 못 맡는다. 단 AdministratorAccess 는 역할 신뢰 정책 자체를 바꿀 수 있어, 완전한 분리는 Organizations SCP 가 있어야 한다(지금은 경보로 본다).
-- `account_id`(선택)를 tfvars 에 넣으면 다른 계정에는 적용을 거부한다(`allowed_account_ids`).
+- `account_id` 를 주면 다른 계정에는 적용을 거부한다(`allowed_account_ids`) — `apply.ps1` · `dr-plan` · `teardown.sh` 는 저장소 변수 `DR_ACCOUNT_ID` · `BK_ACCOUNT_ID` 로 늘 준다.
 
 ## 확인한 것(2026-10-21, AWS 에는 적용하지 않음)
 

@@ -6,8 +6,7 @@ packer_cache/
 *.tfvars
 *.tfvars.json
 !example.tfvars
-# 예외: env/ 는 비밀 없는 실제 값(계정 번호 · 공인 IP · 메일) — 2026-10-21 팀 결정
-!dr/terraform/env/*.tfvars
+# 실제 값은 GitHub 저장소 변수에 둔다(2026-10-27 — env/*.tfvars 를 지웠다)
 *tfplan*
 crash.log
 crash.*.log

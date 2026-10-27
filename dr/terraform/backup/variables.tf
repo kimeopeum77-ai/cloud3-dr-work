@@ -1,5 +1,5 @@
 variable "dr_account_id" {
-  description = "DR 전용 계정 번호 — 그 계정의 CloudTrail 이 감사 버킷에 쓰게 한다(코드에 쓰지 않고 tfvars 로)"
+  description = "DR 전용 계정 번호 — 그 계정의 CloudTrail 이 감사 버킷에 쓰게 한다(코드에 쓰지 않고 저장소 변수 DR_ACCOUNT_ID 로)"
   type        = string
 }
 
