@@ -1,0 +1,91 @@
+# 사람이 적용하는 루트(bootstrap-dr · dr-base)의 plan — CI 는 읽기 전용 역할로 plan 만, 적용은 관리자 PC 에서 dr/apply.ps1
+# PR: plan 요약을 PR 댓글로. main: 같은 plan 을 파일로 남긴다(실행 결과물 plan-<루트>, 하루 보관) — apply.ps1 이 받아 그대로 적용한다
+# 이 두 루트는 IAM · KMS · DRS 를 다루므로 CI 에 쓰기 권한을 주지 않는다(무료 비공개 저장소라 main 보호 규칙이 없다).
+# backup 은 GitHub 가 백업 · 감사 계정에 닿지 않게(D3) 여기서 plan 하지 않는다 — apply.ps1 이 PC 에서 plan 한다
+# 저장소 변수(PLAN_ROLE_ARN · DR_ACCOUNT_ID · ALERT_EMAIL · DR_PEOPLE · ONPREM_EGRESS_CIDRS · KMS_ADMIN_USERS · ONPREM_CA_CERT)가 없으면 건너뛴다
+name: dr-plan
+on:
+  pull_request:
+    paths: ["dr/terraform/bootstrap-dr/**", "dr/terraform/dr-base/**", ".github/workflows/dr-plan.yml"]
+  push:
+    branches: [main]
+    paths: ["dr/terraform/bootstrap-dr/**", "dr/terraform/dr-base/**", ".github/workflows/dr-plan.yml"]
+  workflow_dispatch: {}
+concurrency:
+  group: dr-plan-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+env:
+  AWS_REGION: ap-northeast-2
+  TF_VAR_account_id: ${{ vars.DR_ACCOUNT_ID }}
+  TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+jobs:
+  plan:
+    if: vars.PLAN_ROLE_ARN != '' && vars.DR_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        root: [bootstrap-dr, dr-base]
+    defaults:
+      run: { working-directory: "dr/terraform/${{ matrix.root }}" }
+    env:
+      # bootstrap-dr
+      TF_VAR_people: ${{ vars.DR_PEOPLE || '[]' }}
+      TF_VAR_people_pgp_key_file: people.pgp.b64
+      # dr-base — CA 공개 인증서는 변수 내용을 파일로 쓴다(PC 의 ~/netseg-ca/ca.crt 와 같은 내용)
+      TF_VAR_onprem_egress_cidrs: ${{ vars.ONPREM_EGRESS_CIDRS }}
+      TF_VAR_kms_admin_users: ${{ vars.KMS_ADMIN_USERS }}
+      TF_VAR_ca_cert_file: ${{ github.workspace }}/ca.crt
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.16.6, terraform_wrapper: false }   # apply.ps1 이 같은 판인지 확인한다
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.PLAN_ROLE_ARN }}
+          aws-region: ap-northeast-2
+      - name: CA 인증서
+        if: matrix.root == 'dr-base'
+        working-directory: .
+        env: { CA: "${{ vars.ONPREM_CA_CERT }}" }
+        run: printf '%s\n' "$CA" > ca.crt
+      # 읽기 전용 역할은 잠금 파일을 쓰지 못한다 — plan 은 잠그지 않고, 적용(PC)이 잠근다
+      - name: plan
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -lock=false -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+          terraform show -json tfplan | jq -r '
+            [.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] as $c
+            | "추가 \([$c[] | select(.change.actions == ["create"])] | length) · 변경 \([$c[] | select(.change.actions == ["update"])] | length) · 삭제 \([$c[] | select(.change.actions == ["delete"])] | length) · 교체 \([$c[] | select(.change.actions | length == 2)] | length)",
+              ($c[] | "- `\(.address)` — \(.change.actions | join(" → "))")' > summary.md
+          cat summary.md
+      - name: PR 댓글
+        if: github.event_name == 'pull_request'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          {
+            echo "### dr-plan · \`${{ matrix.root }}\`"
+            cat summary.md
+            echo
+            echo "<details><summary>plan 전체</summary>"
+            echo
+            echo '```'
+            head -c 60000 plan.txt
+            echo '```'
+            echo "</details>"
+          } > comment.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file comment.md
+      - name: plan 파일 보관(main)
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan-${{ matrix.root }}
+          path: |
+            dr/terraform/${{ matrix.root }}/tfplan
+            dr/terraform/${{ matrix.root }}/summary.md
+          retention-days: 1
