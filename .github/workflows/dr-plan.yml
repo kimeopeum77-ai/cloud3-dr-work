@@ -85,7 +85,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: plan-${{ matrix.root }}
+          # 저장된 plan 은 Lambda 압축 파일(.build/)의 경로만 기억한다 — plan 한 그 파일을 함께 넘겨 PC 가 같은 파일을 올리게 한다
           path: |
             dr/terraform/${{ matrix.root }}/tfplan
             dr/terraform/${{ matrix.root }}/summary.md
+            dr/terraform/${{ matrix.root }}/.build/
+          include-hidden-files: true
           retention-days: 1
