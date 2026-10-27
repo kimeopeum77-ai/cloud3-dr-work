@@ -162,7 +162,7 @@ resource "aws_security_group" "db" {
 
 # ── DB 이름(A-4 · A-10) — 승격 플레이북이 db-pg · db-maria 를 복구 DB 서버 주소로 바꾼다
 resource "aws_route53_zone" "private" {
-  name = "test.internal"
+  name = "nube.it.kr"
   vpc { vpc_id = module.vpc.vpc_id }
 }
 

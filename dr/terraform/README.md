@@ -79,7 +79,7 @@ cd site && terraform init -backend-config="profile=dr" && terraform plan -lock=f
 
 ## 권한 · 순서에서 지킬 것
 
-- **공개 영역 지우기 거부는 dr-base 가 붙인다**(`gh-dr-apply` 의 인라인 정책 `protect-public-zone`). bootstrap-dr 의 거부는 영역 전체가 아니다 — site 가 사설 영역 `test.internal` 을 그날 지워야 하기 때문.
+- **공개 영역 지우기 거부는 dr-base 가 붙인다**(`gh-dr-apply` 의 인라인 정책 `protect-public-zone`). bootstrap-dr 의 거부는 영역 전체가 아니다 — site 가 사설 영역 `nube.it.kr` 을 그날 지워야 하기 때문.
 - **EKS 는 IRSA 를 만들지 않는다**(`enable_irsa = false`) — OIDC 공급자는 IAM 쓰기라 `gh-dr-apply` 가 못 만든다. 파드 자격은 Pod Identity 만.
 - **대상 그룹에 `eks:eks-cluster-name` 태그를 붙이지 않는다** — TargetGroupBinding 이 쓰는 대상 등록 · 해제 · 상태 조회는 태그 조건이 없다(관리형 정책 원문 확인). 붙이면 Auto Mode 가 Terraform 의 대상 그룹을 고칠 수 있게 된다.
 - **site-apps 를 지울 때 Kyverno 가 마지막** — 이름공간 · TGB 가 Kyverno 에 기대게(`depends_on`) 해, 실패 시 거부 웹훅이 남아 지우기를 막지 않게 한다.

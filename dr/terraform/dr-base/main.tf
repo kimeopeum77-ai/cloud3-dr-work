@@ -194,7 +194,7 @@ resource "aws_route53_zone" "public" {
   lifecycle { prevent_destroy = true }
 }
 
-# GitHub apply 역할(bootstrap-dr)이 공개 영역만은 지우지 못하게 — 사설 영역(test.internal)은 site 가 그날 지운다
+# GitHub apply 역할(bootstrap-dr)이 공개 영역만은 지우지 못하게 — 사설 영역(nube.it.kr)은 site 가 그날 지운다
 # 역할은 bootstrap-dr 것이지만 영역 ARN 은 여기서 생기므로 여기서 붙인다
 resource "aws_iam_role_policy" "gh_apply_protect_public_zone" {
   name = "protect-public-zone"
@@ -357,7 +357,7 @@ resource "aws_iam_role_policy" "recovered_db_dns" {
       { Effect = "Allow", Action = ["route53:ListHostedZonesByName", "route53:GetChange"], Resource = "*" },
       { Effect = "Allow", Action = "route53:ChangeResourceRecordSets", Resource = "arn:aws:route53:::hostedzone/*",
         Condition = { "ForAllValues:StringEquals" = {
-          "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["db-pg.test.internal", "db-maria.test.internal"]
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["db-pg.nube.it.kr", "db-maria.nube.it.kr"]
       } } },
     ]
   })

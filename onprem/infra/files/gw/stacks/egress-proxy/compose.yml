@@ -2,7 +2,7 @@
 # 판은 다이제스트로 고정한다 — 2026-10-08 의 latest = Squid 6.13 · Ubuntu 24.04. 바꿀 때는 반입 기록(4.9)에 새 다이제스트를
 services:
   egress-proxy:
-    image: gw.test.internal:5000/ubuntu/squid@sha256:6a097f68bae708cedbabd6188d68c7e2e7a38cedd05a176e1cc0ba29e3bbe029
+    image: gw.nube.it.kr:5000/ubuntu/squid@sha256:6a097f68bae708cedbabd6188d68c7e2e7a38cedd05a176e1cc0ba29e3bbe029
     ports: ["192.168.40.15:3128:3128"]
     environment: {TZ: Asia/Seoul}
     volumes:

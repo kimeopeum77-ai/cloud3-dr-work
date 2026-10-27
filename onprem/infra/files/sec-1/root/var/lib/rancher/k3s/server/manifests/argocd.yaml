@@ -38,7 +38,7 @@ spec:
       env:
         # 공식 Helm 차트(MetalLB · Kyverno — netseg/gitops apps/*-chart-itam.yaml)를 gw 프록시로 받는다(통신 69, squid allow/argocd.txt)
         - { name: HTTPS_PROXY, value: "http://192.168.40.15:3128" }
-        - { name: NO_PROXY, value: "192.168.0.0/16,10.42.0.0/16,10.43.0.0/16,.svc,.cluster.local,.test.internal,localhost,127.0.0.1" }
+        - { name: NO_PROXY, value: "192.168.0.0/16,10.42.0.0/16,10.43.0.0/16,.svc,.cluster.local,.nube.it.kr,localhost,127.0.0.1" }
         - { name: XDG_CONFIG_HOME, value: /.config }
         - { name: SOPS_AGE_KEY_FILE, value: /.config/sops/age/keys.txt }
       volumes:

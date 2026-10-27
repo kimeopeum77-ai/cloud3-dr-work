@@ -9,7 +9,7 @@ configMapGenerator:
   - name: keycloak-env
     behavior: merge
     literals:
-      - KC_DB_URL=jdbc:mariadb://db-maria.test.internal:3306/keycloak   # 사설 영역 → 복구 DB 서버(A-10)
+      - KC_DB_URL=jdbc:mariadb://db-maria.nube.it.kr:3306/keycloak   # 사설 영역 → 복구 DB 서버(A-10)
       - KC_HOSTNAME=https://keycloak.nube.it.kr
 patches:
   # MetalLB 주소 대신 ALB 대상 그룹(TargetGroupBinding — site-apps)으로 들어온다
