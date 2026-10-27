@@ -58,6 +58,7 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 | `DR_PEOPLE` | bootstrap-dr | 팀원 IAM 사용자, JSON 목록 |
 | `ONPREM_EGRESS_CIDRS` · `KMS_ADMIN_USERS` | dr-base | JSON 목록 |
 | `ONPREM_CA_CERT` | dr-base · backup | 온프레미스 CA 공개 인증서 PEM(B-3) |
+| `BK_ACCOUNT_ID` | backup | 백업 · 감사 계정 번호 — `apply.ps1` 이 `bk` 로그인 계정을 이 값과 대조하고, 공급자 `allowed_account_ids` 로도 건다 |
 | `BK_LOCK_MODE` · `BK_RESTORE_READ_ENABLED` | backup | `GOVERNANCE` · `false` 등 |
 
 `dr-plan` 은 `PLAN_ROLE_ARN` · `DR_ACCOUNT_ID` 가 없으면 건너뛴다. 처음 한 번(`init -migrate-state` 등)과 state 이전은 위 "처음 한 번" 절처럼 손으로 한다.

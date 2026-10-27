@@ -19,13 +19,22 @@ foreach ($c in 'git', 'gh', 'aws', 'terraform') {
   if (-not (Get-Command $c -ErrorAction SilentlyContinue)) { throw "$c 이(가) PATH 에 없습니다" }
 }
 
-# 로그인 — 만료되었으면 aws login
-function Login($p) {
-  aws sts get-caller-identity --profile $p --query Account --output text *> $null
-  if ($LASTEXITCODE -ne 0) { aws login --profile $p; Check "aws login --profile $p" }
+# 로그인 — 만료되었으면 aws login, 그리고 그 프로필이 정해진 계정인지 확인한다
+# (2026-10-27 bk 를 다시 로그인할 때 DR 계정으로 들어가 backup plan 이 DR 자격으로 돌았다)
+function Login($p, $varName) {
+  $want = (gh variable get $varName -R $Repo); Check "gh variable get $varName"
+  $got = aws sts get-caller-identity --profile $p --query Account --output text 2> $null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "$p 프로필 로그인 — 브라우저에서 계정 $want 으로 로그인합니다"
+    aws login --profile $p; Check "aws login --profile $p"
+    $got = aws sts get-caller-identity --profile $p --query Account --output text; Check 'aws sts get-caller-identity'
+  }
+  if ("$got".Trim() -ne "$want".Trim()) {
+    throw "$p 프로필이 계정 $got 에 로그인되어 있습니다(필요: $want) — aws logout --profile $p 뒤 aws login --profile $p 로 계정 $want 에 다시 로그인합니다"
+  }
 }
-Login 'dr'                               # state 버킷은 DR 전용 계정에 있다(세 루트 모두)
-if ($Root -eq 'backup') { Login 'bk' }   # backup 의 자원은 백업 · 감사 계정
+Login 'dr' 'DR_ACCOUNT_ID'                               # state 버킷은 DR 전용 계정에 있다(세 루트 모두)
+if ($Root -eq 'backup') { Login 'bk' 'BK_ACCOUNT_ID' }   # backup 의 자원은 백업 · 감사 계정
 $env:AWS_PROFILE = 'dr'                  # 백엔드와 bootstrap-dr · dr-base 공급자가 이 프로필을 쓴다(plan 에는 프로필이 없다)
 
 $top = (git -C $PSScriptRoot rev-parse --show-toplevel); Check 'git rev-parse'
@@ -67,8 +76,9 @@ try {
     }
     $ca = Join-Path $work 'ca.crt'
     [IO.File]::WriteAllText($ca, ($v.ONPREM_CA_CERT -replace "`r`n", "`n").TrimEnd() + "`n")
+    $bk = (gh variable get BK_ACCOUNT_ID -R $Repo); Check 'gh variable get BK_ACCOUNT_ID'
     terraform plan -input=false -out="$plan" `
-      "-var=profile=bk" "-var=dr_account_id=$($v.DR_ACCOUNT_ID)" "-var=alert_email=$($v.ALERT_EMAIL)" `
+      "-var=profile=bk" "-var=account_id=$bk" "-var=dr_account_id=$($v.DR_ACCOUNT_ID)" "-var=alert_email=$($v.ALERT_EMAIL)" `
       "-var=lock_mode=$($v.BK_LOCK_MODE)" "-var=restore_read_enabled=$($v.BK_RESTORE_READ_ENABLED)" "-var=ca_cert_file=$ca" | Out-Null
     Check 'terraform plan'
   }
