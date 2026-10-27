@@ -36,7 +36,9 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
-  repo        = "${var.github_org}/${var.tf_repo}"
+  # OIDC sub 의 저장소 부분 — 변경 불가 형식(variables.tf 의 github_org_id 설명)
+  repo        = "${var.github_org}@${var.github_org_id}/${var.tf_repo}@${var.tf_repo_id}"
+  image_repo  = "${var.github_org}@${var.github_org_id}/${var.image_repo}@${var.image_repo_id}"
   role_prefix = "dr"
 }
 
@@ -134,7 +136,7 @@ data "aws_iam_policy_document" "gh_image_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_org}/${var.image_repo}:ref:refs/heads/main"]
+      values   = ["repo:${local.image_repo}:ref:refs/heads/main"]
     }
     condition {
       test     = "StringEquals"
