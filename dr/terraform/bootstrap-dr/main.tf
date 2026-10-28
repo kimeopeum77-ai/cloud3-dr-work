@@ -292,3 +292,41 @@ resource "aws_iam_group_policy_attachment" "people_read" {
 }
 
 
+
+# ── 릴리스 서명 담당(3차 B-8) — 관리자 PC 에서 cosign 으로 ECR compweb 에 서명을 올린다(cosign copy --only=sig)
+# 팀원은 읽기 전용이라 release_signers 에 적은 사람만 이 그룹에 더한다. 저장소 하나(compweb)에 받기 · 올리기만 —
+# 지우기 · 수명 주기 · 저장소 정책 바꾸기는 없고, 태그는 덮어쓸 수 없다(IMMUTABLE, dr-base). MFA 없는 로그인은 people 그룹의 DenyAllWithoutMFA 가 막는다
+resource "aws_iam_group" "release_signers" {
+  count = length(var.release_signers) > 0 ? 1 : 0
+  name  = "${local.role_prefix}-release-signers"
+  lifecycle {
+    precondition {
+      condition     = alltrue([for u in var.release_signers : contains(var.people, u)])
+      error_message = "release_signers 는 people 에 있는 팀원만(MFA · 읽기 전용 그룹에 먼저 있어야 한다)"
+    }
+  }
+}
+
+resource "aws_iam_group_membership" "release_signers" {
+  count = length(var.release_signers) > 0 ? 1 : 0
+  name  = "${local.role_prefix}-release-signers"
+  group = aws_iam_group.release_signers[0].name
+  users = [for u in var.release_signers : aws_iam_user.people[u].name]
+}
+
+resource "aws_iam_group_policy" "release_signers" {
+  count = length(var.release_signers) > 0 ? 1 : 0
+  group = aws_iam_group.release_signers[0].name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      # 로그인 토큰(aws ecr get-login-password) — 저장소를 고를 수 없는 동작
+      { Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
+      # cosign copy 는 원본 이미지를 확인(받기)하고 서명 층 · 매니페스트를 올린다
+      { Effect = "Allow", Resource = "arn:aws:ecr:${var.region}:${data.aws_caller_identity.me.account_id}:repository/compweb", Action = [
+        "ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:DescribeImages", "ecr:ListImages",
+        "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage",
+      ] },
+    ]
+  })
+}
