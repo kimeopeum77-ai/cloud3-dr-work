@@ -37,21 +37,6 @@ run "people_read_only" {
     condition     = !strcontains(aws_iam_group_policy.people[0].policy, "CreateAccessKey")
     error_message = "팀원은 액세스 키를 만들지 않는다"
   }
-  assert {
-    condition     = length(aws_iam_user_login_profile.people) == 0
-    error_message = "공개키가 없으면 콘솔 로그인을 만들지 않는다"
-  }
-}
-run "people_console_login" {
-  command = plan
-  variables {
-    people              = ["sdy", "psh"]
-    people_pgp_key_file = "people.pgp.b64"
-  }
-  assert {
-    condition     = length(aws_iam_user_login_profile.people) == 2 && alltrue([for p in aws_iam_user_login_profile.people : p.password_reset_required])
-    error_message = "팀원 콘솔 로그인 — 첫 로그인에서 비밀번호를 바꾼다"
-  }
 }
 run "release_signers_ecr_push_only" {
   command = plan

@@ -117,18 +117,13 @@ cd site && terraform init -backend-config="profile=dr" && terraform plan -lock=f
 
 실제 AWS 적용 전부 — 특히 DRS 복제 설정(서비스 초기화 뒤), Roles Anywhere 의 CN 조건, EKS Auto Mode 의 TargetGroupBinding(대상 그룹 태그 포함), Kyverno 의 ECR 서명 읽기(Pod Identity), 계정 사이 CloudTrail · 흐름 로그 쓰기.
 
-## 팀원 임시 비밀번호(bootstrap-dr)
+## 팀원 콘솔 로그인(bootstrap-dr)
 
-`people` 의 콘솔 로그인은 Terraform 이 임시 비밀번호로 만들고, 첫 로그인에서 반드시 바꾼다(`password_reset_required`).
-비밀번호는 `people.pgp.b64`(공개키)로 암호화해 출력한다 — 개인키는 계정 소유자 PC 의 gpg 에만 있다.
+`people` 의 IAM 사용자 · 그룹 · MFA 강제는 Terraform 이 만들고, 콘솔 로그인(임시 비밀번호)은 계정 소유자가 IAM 콘솔에서 준다 —
+사용자 → 보안 자격 증명 → 콘솔 액세스 활성화 → **자동 생성된 암호** + **다음 로그인 때 새 암호를 만들어야 함**. 비밀번호가 Terraform state 에 남지 않는다(2026-10-28).
+예전에 Terraform 이 만든 로그인은 `removed`(destroy = false)로 state 에서만 빼서 그대로 남는다.
 
-```bash
-cd dr/terraform/bootstrap-dr
-terraform output -json people_encrypted_passwords | python3 -c 'import json,sys; [print(k) for k in json.load(sys.stdin)]'
-terraform output -json people_encrypted_passwords | python3 -c 'import json,sys; print(json.load(sys.stdin)["psh"])' | base64 -d | gpg -d
-```
-
-로그인 주소는 `https://<DR 계정>.signin.aws.amazon.com/console`. 사람마다 따로 전한다. 다시 주려면 `terraform apply -replace='aws_iam_user_login_profile.people["psh"]'`.
+로그인 주소는 `https://<DR 계정>.signin.aws.amazon.com/console`. 사람마다 따로 전한다.
 
 ## 프로젝트 종료(2026-11-09)
 

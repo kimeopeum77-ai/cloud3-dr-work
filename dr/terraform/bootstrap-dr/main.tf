@@ -230,23 +230,18 @@ resource "aws_budgets_budget" "monthly" {
 # ── 사람 접속(4.2) — 관리자는 계정 소유자뿐이다(소유자 IAM 사용자는 Terraform 밖). people 은 팀원 —
 # 사람마다 IAM 사용자 + MFA. 역할 전환 없이 로그인하면 바로 읽기(그룹에 ReadOnlyAccess, 2026-10-22 결정)
 # MFA 로 로그인하지 않으면 비밀번호 바꾸기 · MFA 달기 말고는 모두 거부한다(DenyAllWithoutMFA). 기본값 people = [] 이면 만들지 않는다
-# 콘솔 로그인 — 임시 비밀번호를 Terraform 이 만들고, 첫 로그인에서 반드시 바꾼다(password_reset_required)
-# 비밀번호는 PGP 공개키(people_pgp_key_file)로 암호화해 state · 출력에 남긴다 — 팀원(읽기 전용)은 state 를 읽을 수 있어
-# 평문이면 서로의 임시 비밀번호가 보인다. 푸는 법: README 의 "팀원 임시 비밀번호"
+# 콘솔 로그인(임시 비밀번호)은 Terraform 이 만들지 않는다 — 계정 소유자가 IAM 콘솔에서 '자동 생성 암호' +
+# '다음 로그인 때 새 암호 만들기'로 준다(2026-10-28). 비밀번호가 state 에 남지 않아 PGP 키도 필요 없다
 resource "aws_iam_user" "people" {
   for_each      = toset(var.people)
   name          = each.value
   force_destroy = true
 }
 
-resource "aws_iam_user_login_profile" "people" {
-  for_each                = var.people_pgp_key_file == null ? {} : aws_iam_user.people
-  user                    = each.value.name
-  pgp_key                 = trimspace(file("${path.module}/${var.people_pgp_key_file}"))
-  password_length         = 20
-  password_reset_required = true
-  # 각자 비밀번호를 바꾼 뒤에도 다시 만들지 않는다(키를 바꿔도 마찬가지 — 다시 주려면 taint)
-  lifecycle { ignore_changes = [password_length, password_reset_required, pgp_key] }
+# 예전에 Terraform 이 만든 팀원 콘솔 로그인은 state 에서만 뺀다 — 지우면 팀원이 콘솔에 들어오지 못한다
+removed {
+  from = aws_iam_user_login_profile.people
+  lifecycle { destroy = false }
 }
 
 resource "aws_iam_group" "people" {
