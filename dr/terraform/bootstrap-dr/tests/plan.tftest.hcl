@@ -30,6 +30,10 @@ run "people_read_only" {
     error_message = "MFA 없이는 읽기도 막는다"
   }
   assert {
+    condition     = aws_iam_group_policy_attachment.people_signin[0].policy_arn == "arn:aws:iam::aws:policy/SignInLocalDevelopmentAccess"
+    error_message = "팀원 CLI 는 aws login"
+  }
+  assert {
     condition     = !strcontains(aws_iam_group_policy.people[0].policy, "CreateAccessKey")
     error_message = "팀원은 액세스 키를 만들지 않는다"
   }
