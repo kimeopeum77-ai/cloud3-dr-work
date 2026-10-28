@@ -279,10 +279,19 @@ resource "aws_iam_group_policy" "people" {
         "iam:ChangePassword", "iam:GetUser", "iam:GetLoginProfile", "iam:GetAccountPasswordPolicy",
         "iam:CreateVirtualMFADevice", "iam:EnableMFADevice", "iam:ListMFADevices", "iam:ListVirtualMFADevices",
         "iam:ResyncMFADevice", "sts:GetSessionToken",
+        # aws login(CLI 브라우저 로그인)의 토큰 발급 — 토큰 요청에는 MFA 표시가 없을 수 있다. MFA 없이 받은 CLI 자격은 이 Deny 에 막혀 아무것도 못 한다
+        "signin:AuthorizeOAuth2Access", "signin:CreateOAuth2Token",
         ], Condition = { BoolIfExists = { "aws:MultiFactorAuthPresent" = "false" } }
       },
     ]
   })
+}
+
+# aws login(CLI 브라우저 로그인) — ReadOnlyAccess 에 signin:* 이 없어 팀원 CLI 로그인이 막혔다(2026-10-28)
+resource "aws_iam_group_policy_attachment" "people_signin" {
+  count      = length(var.people) > 0 ? 1 : 0
+  group      = aws_iam_group.people[0].name
+  policy_arn = "arn:aws:iam::aws:policy/SignInLocalDevelopmentAccess"
 }
 
 resource "aws_iam_group_policy_attachment" "people_read" {
