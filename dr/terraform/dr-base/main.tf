@@ -172,10 +172,14 @@ resource "aws_drs_replication_configuration_template" "this" {
   }
 }
 
-# ── ECR(B-7) — 자체 이미지만. 태그 덮어쓰기 금지
+# ── ECR(B-7) — 자체 이미지만. 판 태그 덮어쓰기 금지 — cosign 서명 태그(sha256-*)만 예외(B-8: 릴리스 서명을 CI 서명 옆에 더한다)
 resource "aws_ecr_repository" "compweb" {
   name                 = "compweb"
-  image_tag_mutability = "IMMUTABLE"
+  image_tag_mutability = "IMMUTABLE_WITH_EXCLUSION"
+  image_tag_mutability_exclusion_filter {
+    filter      = "sha256-*"
+    filter_type = "WILDCARD"
+  }
   image_scanning_configuration { scan_on_push = true }
 }
 
