@@ -15,7 +15,9 @@ resource "helm_release" "kyverno" {
     test                = { image = { registry = "ghcr.io" } }
     webhooksCleanup     = { enabled = false }
     admissionController = { replicas = 1 }
-    features            = { forceFailurePolicyIgnore = { enabled = false } } # 실패 시 거부(Fail)
+    # 보고 컨트롤러 — 온프레미스와 같은 값(기본 64Mi/128Mi 는 상한 가까이 쓴다, 2026-10-28)
+    reportsController = { resources = { requests = { memory = "128Mi" }, limits = { memory = "256Mi" } } }
+    features          = { forceFailurePolicyIgnore = { enabled = false } } # 실패 시 거부(Fail)
   })]
   depends_on = [aws_eks_pod_identity_association.kyverno] # 파드가 뜰 때 자격이 주입되도록 연결을 먼저
 }

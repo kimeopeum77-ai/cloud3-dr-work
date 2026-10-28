@@ -13,3 +13,5 @@ spec:
     test: { image: { registry: ghcr.io } }
     webhooksCleanup: { enabled: false }
     admissionController: { replicas: 1 }
+    # 보고 컨트롤러는 자원 · 정책 보고를 메모리에 든다 — 기본 64Mi/128Mi 에서 상한 가까이 쓴다(2026-10-28)
+    reportsController: { resources: { requests: { memory: 128Mi }, limits: { memory: 256Mi } } }
