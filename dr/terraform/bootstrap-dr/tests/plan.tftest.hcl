@@ -49,3 +49,38 @@ run "people_console_login" {
     error_message = "팀원 콘솔 로그인 — 첫 로그인에서 비밀번호를 바꾼다"
   }
 }
+run "release_signers_ecr_push_only" {
+  command = plan
+  variables {
+    people          = ["sdy", "psh"]
+    release_signers = ["sdy"]
+  }
+  assert {
+    condition     = length(aws_iam_group.release_signers) == 1 && aws_iam_group_membership.release_signers[0].users == toset(["sdy"])
+    error_message = "서명 담당 그룹에 적은 사람만"
+  }
+  assert {
+    condition     = strcontains(aws_iam_group_policy.release_signers[0].policy, "repository/compweb") && strcontains(aws_iam_group_policy.release_signers[0].policy, "ecr:PutImage")
+    error_message = "compweb 저장소에 올리기"
+  }
+  assert {
+    condition     = !strcontains(aws_iam_group_policy.release_signers[0].policy, "ecr:BatchDeleteImage") && !strcontains(aws_iam_group_policy.release_signers[0].policy, "SetRepositoryPolicy") && !strcontains(aws_iam_group_policy.release_signers[0].policy, "\"*\",\"Action\":[\"ecr:*")
+    error_message = "지우기 · 정책 바꾸기 없음"
+  }
+}
+run "release_signers_must_be_people" {
+  command = plan
+  variables {
+    people          = ["sdy"]
+    release_signers = ["psh"]
+  }
+  expect_failures = [aws_iam_group.release_signers]
+}
+run "release_signers_default_none" {
+  command = plan
+  variables { people = ["sdy"] }
+  assert {
+    condition     = length(aws_iam_group.release_signers) == 0
+    error_message = "기본은 만들지 않는다"
+  }
+}

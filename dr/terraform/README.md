@@ -58,6 +58,7 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 | `DR_ACCOUNT_ID` | 셋 다 | DR 전용 계정 번호(bootstrap-dr · dr-base 의 `account_id`, backup 의 `dr_account_id`) |
 | `ALERT_EMAIL` | 셋 다 | 경보 메일 |
 | `DR_PEOPLE` | bootstrap-dr | 팀원 IAM 사용자, JSON 목록 |
+| `DR_RELEASE_SIGNERS` | bootstrap-dr | 릴리스 서명 담당(B-8) — ECR compweb 에 서명을 올릴 팀원, JSON 목록(`DR_PEOPLE` 안의 이름). 없으면 `[]` |
 | `ONPREM_EGRESS_CIDRS` · `KMS_ADMIN_USERS` | dr-base | JSON 목록 |
 | `ONPREM_CA_CERT` | dr-base · backup | 온프레미스 CA 공개 인증서 PEM(B-3) |
 | `BK_ACCOUNT_ID` | backup | 백업 · 감사 계정 번호 — `apply.ps1` 이 `bk` 로그인 계정을 이 값과 대조하고, 공급자 `allowed_account_ids` 로도 건다 |

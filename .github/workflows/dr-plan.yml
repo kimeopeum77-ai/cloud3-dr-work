@@ -2,7 +2,7 @@
 # PR: plan 요약을 PR 댓글로. main: 같은 plan 을 파일로 남긴다(실행 결과물 plan-<루트>, 하루 보관) — apply.ps1 이 받아 그대로 적용한다
 # 이 두 루트는 IAM · KMS · DRS 를 다루므로 CI 에 쓰기 권한을 주지 않는다(무료 비공개 저장소라 main 보호 규칙이 없다).
 # backup 은 GitHub 가 백업 · 감사 계정에 닿지 않게(D3) 여기서 plan 하지 않는다 — apply.ps1 이 PC 에서 plan 한다
-# 저장소 변수(PLAN_ROLE_ARN · DR_ACCOUNT_ID · ALERT_EMAIL · DR_PEOPLE · ONPREM_EGRESS_CIDRS · KMS_ADMIN_USERS · ONPREM_CA_CERT)가 없으면 건너뛴다
+# 저장소 변수(PLAN_ROLE_ARN · DR_ACCOUNT_ID · ALERT_EMAIL · DR_PEOPLE · DR_RELEASE_SIGNERS · ONPREM_EGRESS_CIDRS · KMS_ADMIN_USERS · ONPREM_CA_CERT)가 없으면 건너뛴다
 name: dr-plan
 on:
   pull_request:
@@ -36,6 +36,7 @@ jobs:
       # bootstrap-dr
       TF_VAR_people: ${{ vars.DR_PEOPLE || '[]' }}
       TF_VAR_people_pgp_key_file: people.pgp.b64
+      TF_VAR_release_signers: ${{ vars.DR_RELEASE_SIGNERS || '[]' }}
       # dr-base — CA 공개 인증서는 변수 내용을 파일로 쓴다(PC 의 ~/netseg-ca/ca.crt 와 같은 내용)
       TF_VAR_onprem_egress_cidrs: ${{ vars.ONPREM_EGRESS_CIDRS }}
       TF_VAR_kms_admin_users: ${{ vars.KMS_ADMIN_USERS }}

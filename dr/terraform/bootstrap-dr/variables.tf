@@ -64,3 +64,13 @@ variable "people" {
   type        = list(string)
   default     = []
 }
+
+variable "release_signers" {
+  description = "릴리스 서명 담당(3차 B-8) — ECR compweb 에 이미지 서명을 올릴 수 있는 팀원. people 에 있는 이름만"
+  type        = list(string)
+  default     = []
+  validation {
+    condition     = length(var.release_signers) == length(distinct(var.release_signers))
+    error_message = "같은 이름을 두 번 적지 않는다"
+  }
+}
