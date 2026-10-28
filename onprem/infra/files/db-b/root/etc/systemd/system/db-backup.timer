@@ -1,8 +1,0 @@
-# 2차 Docker 이관 기술문서 DB편 8.9 원문
-[Unit]
-Description=DB backup every 3 hours
-[Timer]
-OnCalendar=*-*-* 00/3:00:00
-Persistent=true
-[Install]
-WantedBy=timers.target

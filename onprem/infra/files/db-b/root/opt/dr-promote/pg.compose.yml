@@ -1,7 +1,7 @@
 # 복구 사이트 전용(3차 A-10) — Patroni 없이 같은 데이터 볼륨으로 PostgreSQL 만. 온프레미스에서는 쓰지 않는다
 # AWS 에는 서비스 주소(.50.18)가 없으므로 listen_addresses 를 전체로
 # 이미지는 2차 db-b 가 지금 쓰는 postgres-ko-patroni:18(같은 PostgreSQL 실행 파일 — AWS 에서 받을 곳이 없으므로 이미 있는 것만)
-# 컨테이너 이름은 2차와 같은 postgres — 2차 db_backup.sh(docker exec postgres pg_dumpall)가 그대로 돈다
+# 컨테이너 이름은 2차와 같은 postgres — 3시간 덤프 db-dump.sh 가 이미지 이름으로 찾아 pg_dumpall 을 그대로 돌린다
 services: { postgres: {
   image: "postgres-ko-patroni:18",
   container_name: postgres, network_mode: host, user: postgres,

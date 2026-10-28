@@ -21,13 +21,13 @@
 | k3s 설치 · 차트 | k3s 에어갭 설치 · `config.yaml` · `registries.yaml`. itam 의 MetalLB · Kyverno 는 Argo CD 가 공식 차트로 깐다(`gitops/apps/*-chart-itam.yaml`) | C-2 |
 | 배포 · 클러스터 등록 | Argo CD · `argocd cluster add` · ksops(공식 이미지) | C-3 |
 | 서명 · 정책 | cosign · Kyverno `ImageValidatingPolicy` | B-7 · B-8 |
-| 덤프 사본 · 복원 검증 | 2차 `db_backup.sh`(DB편 8.9 원문 — 실제 2차에 없어 `files/db-b/root/` 에 둠, A-7 이 db-a · db-b 에 먼저 적용) + rclone 암호화 원격(crypt) | A-7 · A-8 |
+| 덤프 사본 · 복원 검증 | 덤프는 Gitea `netseg/infra` `files/db/db-dump.sh`(3시간마다 `/var/lib/docker/backup/db`), 사본 유닛 `db-dump-nfs` · `db-dump-s3` 도 그쪽이 놓는다. 여기에는 rclone 암호화 원격(crypt) 설정 형식(`rclone.conf`)만 | A-7 · A-8 |
 | 키 나눠 보관(5명 중 3명) | SOPS `shamir_threshold` + age(Windows 판) | B-10 · B-13 |
 | 공인 인증서 | lego(DNS-01, Route 53) | D-5 |
 | CA · 인증서 | openssl | B-3 |
 | 패키지 저장소 | Gitea 패키지(generic · helm) API | B-15 · 4.8 |
 | DB 승격 | Ansible 플레이북(`files/db-b/root/opt/dr-promote/`) — 순서가 길어 플레이북으로 둔다 | A-10 |
-| 되돌리기 | 2차 `db_backup.sh` · rclone(`restore-read` 프로필) · 2차 적재 절차, 복구 사이트 덤프 사본은 `db-dump-aws.{service,timer}` | A-15 · D-13 |
+| 되돌리기 | 최종 덤프는 `db-dump.service` · rclone(`restore-read` 프로필) · 2차 적재 절차, 복구 사이트 덤프 사본은 `db-dump-aws.{service,timer}`(승격 플레이북 ⑤가 켠다) | A-15 · D-13 |
 
 ## 3차에서 정한 이름 · 값
 

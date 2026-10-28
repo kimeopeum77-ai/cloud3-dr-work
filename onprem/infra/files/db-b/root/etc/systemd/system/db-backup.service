@@ -1,6 +1,0 @@
-# 2차 Docker 이관 기술문서 DB편 8.9 원문 — 실제 db-a · db-b 에 없어(2026-10-08 확인) 3차 A-7 의 전제로 둔다
-[Unit]
-Description=DB backup
-[Service]
-Type=oneshot
-ExecStart=/usr/local/bin/db_backup.sh
