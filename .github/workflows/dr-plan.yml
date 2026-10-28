@@ -35,7 +35,6 @@ jobs:
     env:
       # bootstrap-dr
       TF_VAR_people: ${{ vars.DR_PEOPLE || '[]' }}
-      TF_VAR_people_pgp_key_file: people.pgp.b64
       TF_VAR_release_signers: ${{ vars.DR_RELEASE_SIGNERS || '[]' }}
       # dr-base — CA 공개 인증서는 변수 내용을 파일로 쓴다(PC 의 ~/netseg-ca/ca.crt 와 같은 내용)
       TF_VAR_onprem_egress_cidrs: ${{ vars.ONPREM_EGRESS_CIDRS }}
