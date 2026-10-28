@@ -110,9 +110,20 @@
         {"Action":"UPSERT","ResourceRecordSet":{"Name":"{{ names.maria }}","Type":"A","TTL":60,"ResourceRecords":[{"Value":"{{ myip.content }}"}]}}]}'
       when: not promote_test
 
-    - name: ⑤ 매일 덤프 사본 — nfs-srv · gw 프록시가 없는 AWS 판으로 바꾸기(2차 3시간 덤프 db-backup.timer 는 그대로 돈다)
+    # nfs-srv 가 없으므로 hard 마운트가 남아 있으면 그 폴더를 건드리는 모든 것이 멈춘다 — 유닛을 멈추기 전에 떼어 낸다
+    - name: ⑤-1 덤프 사본 자리(NFS) 떼어 내기
+      ansible.builtin.command: umount -l /mnt/dbdump
+      register: um
+      changed_when: um.rc == 0
+      failed_when: false
+      when: not promote_test
+
+    - name: ⑤ 매일 덤프 사본 — nfs-srv · gw 프록시가 없는 AWS 판으로 바꾸기(3시간 덤프 db-dump.timer 는 그대로 돈다)
       ansible.builtin.systemd: { name: "{{ item.n }}", state: "{{ item.s }}", enabled: "{{ item.e }}", daemon_reload: true }
       loop:
+        # 온프레미스 사본 유닛(netseg/infra files/db, 2026-10-23 부터 nfs · s3 둘로 나뉨). db-dump-dr 는 그전 이름
+        - { n: db-dump-nfs.timer, s: stopped, e: false }
+        - { n: db-dump-s3.timer, s: stopped, e: false }
         - { n: db-dump-dr.timer, s: stopped, e: false }
         - { n: mnt-dbdump.mount, s: stopped, e: false }
         - { n: db-dump-aws.timer, s: started, e: true }

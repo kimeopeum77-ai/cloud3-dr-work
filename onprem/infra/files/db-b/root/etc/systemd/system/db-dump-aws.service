@@ -6,5 +6,7 @@ Type=oneshot
 Environment=RCLONE_CONFIG=/etc/rclone/rclone.conf AWS_PROFILE=dump-put
 # 시스템 서비스에는 HOME 이 없어 AWS SDK 가 ~/.aws/config 의 프로필을 못 찾는다 — 파일을 직접 가리킨다
 Environment=AWS_CONFIG_FILE=/root/.aws/config
-ExecStart=/usr/local/bin/rclone copy /backup dump-s3: --max-age 26h --include "all_db_*_00*.sql.gz"
-ExecStartPost=/usr/local/bin/rclone check /backup dump-s3: --one-way --size-only --max-age 26h --include "all_db_*_00*.sql.gz"   # 넣기 역할은 읽지 못한다
+# 원본은 db-dump.sh(netseg/infra files/db, 3시간마다)가 만드는 /var/lib/docker/backup/db/{mariadb,postgres}-<날짜>_<시각>.sql.gz — 그중 자정 것
+# 온프레미스의 db-dump-s3.service 와 같은 명령에서 프록시만 뺐다(2026-10-28 실제에 맞춤)
+ExecStart=/usr/local/bin/rclone copy /var/lib/docker/backup/db dump-s3: --max-age 26h --include "*_0000.sql.gz"
+ExecStartPost=/usr/local/bin/rclone check /var/lib/docker/backup/db dump-s3: --one-way --size-only --max-age 26h --include "*_0000.sql.gz"   # 넣기 역할은 읽지 못한다
