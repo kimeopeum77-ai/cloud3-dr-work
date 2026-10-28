@@ -42,6 +42,9 @@ variable "apps" {
   default = {
     keycloak = { host = "keycloak", port = 8080, health_path = "/health/ready", health_port = 9000 }
     web      = { host = "web", port = 4180, health_path = "/health" }
+    glpi     = { host = "glpi", port = 80, health_path = "/status.php" } # GLPI · DB 상태(JSON) — 200
+    # NetBox 는 Host 가 ALLOWED_HOSTS 에 없으면 400 — 상태 검사의 Host 는 파드 주소라 configuration.py 가 POD_IP 를 더한다(gitops dr/netbox)
+    netbox = { host = "netbox", port = 8080, health_path = "/login/" }
   }
 }
 

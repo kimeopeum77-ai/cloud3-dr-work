@@ -14,6 +14,8 @@ variable "bindings" {
   default = {
     keycloak = { namespace = "keycloak", service = "keycloak", port = 8080 }
     web      = { namespace = "compweb", service = "compweb", port = 4180 }
+    glpi     = { namespace = "glpi", service = "glpi", port = 80 }
+    netbox   = { namespace = "netbox", service = "netbox", port = 80 } # 서비스 80 → 파드 8080(대상 그룹 · 보안 그룹은 site 의 파드 포트)
   }
 }
 
