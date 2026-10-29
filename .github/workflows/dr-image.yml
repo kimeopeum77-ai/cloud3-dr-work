@@ -11,7 +11,7 @@ permissions:
 jobs:
   ami:
     if: vars.IMAGE_ROLE_ARN != ''
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, wsl-305]   # 이 PC(WSL)의 자체 러너 — 호스트 러너 월 포함 사용량 소진(2026-10-29)
     defaults:
       run: { working-directory: dr/packer }
     steps:
