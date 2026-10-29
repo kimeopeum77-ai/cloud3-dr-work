@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   fmt:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, wsl-305]   # 이 PC(WSL)의 자체 러너 — 호스트 러너 월 포함 사용량 소진(2026-10-29)
     steps:
       - uses: actions/checkout@v5
       - uses: hashicorp/setup-terraform@v3
@@ -23,7 +23,7 @@ jobs:
       - run: terraform fmt -check -recursive -diff dr/terraform
 
   terraform:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, wsl-305]   # 이 PC(WSL)의 자체 러너 — 호스트 러너 월 포함 사용량 소진(2026-10-29)
     strategy:
       fail-fast: false
       matrix:
@@ -48,7 +48,7 @@ jobs:
         run: terraform test
 
   packer:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, wsl-305]   # 이 PC(WSL)의 자체 러너 — 호스트 러너 월 포함 사용량 소진(2026-10-29)
     defaults:
       run: { working-directory: dr/packer }
     steps:

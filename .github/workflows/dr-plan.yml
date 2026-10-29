@@ -25,7 +25,7 @@ env:
 jobs:
   plan:
     if: vars.PLAN_ROLE_ARN != '' && vars.DR_ACCOUNT_ID != ''
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, wsl-305]   # 이 PC(WSL)의 자체 러너 — 호스트 러너 월 포함 사용량 소진(2026-10-29)
     strategy:
       fail-fast: false
       matrix:
