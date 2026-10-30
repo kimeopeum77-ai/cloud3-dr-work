@@ -8,6 +8,7 @@ locals {
   human_roles  = { bk-admin = "arn:aws:iam::aws:policy/AdministratorAccess" }
   dump_bucket  = "nube-it-kr-dr-dump"
   trail_bucket = "nube-it-kr-dr-trail"
+  lh_bucket    = "nube-it-kr-longhorn"
   me           = data.aws_caller_identity.me.account_id
 }
 
@@ -65,11 +66,52 @@ resource "aws_s3_bucket_lifecycle_configuration" "dump" {
     expiration { days = 35 }
     noncurrent_version_expiration { noncurrent_days = 1 }
   }
+}
+
+# ── Longhorn 백업 버킷(온프레미스 k3s 볼륨) — 덤프 버킷과 따로. Object Lock 없음
+# Longhorn 은 객체를 올릴 때 체크섬 헤더(Content-MD5 · x-amz-checksum-*)를 보내지 않는다(backupstore 가 RequestChecksumCalculation
+# WhenRequired 로 고정). 기본 보관이 걸린 덤프 버킷은 그 헤더를 요구해 모든 PutObject 가 InvalidRequest 였다(2026-10-30).
+# 대신 버전 관리 + 지난 판 30일 보관: 쓰는 사용자(longhorn-backup)에게 판 지우기(DeleteObjectVersion) · 버킷 설정 권한이 없어,
+# 키가 새도 지우기는 삭제 표시만 남기고 이전 판은 30일 남는다(거버넌스 모드 + 우회 권한 없음과 같은 효과). 설정 변경은 경보(tamper)가 본다
+resource "aws_s3_bucket" "longhorn" {
+  bucket = local.lh_bucket
+  lifecycle { prevent_destroy = true }
+}
+
+resource "aws_s3_bucket_versioning" "longhorn" {
+  bucket = aws_s3_bucket.longhorn.id
+  versioning_configuration { status = "Enabled" }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "longhorn" {
+  bucket = aws_s3_bucket.longhorn.id
   rule {
-    id     = "longhorn-noncurrent" # Longhorn 백업 저장소 — 지우기는 Longhorn 이 보관 규칙대로 한다(지운 판은 Object Lock 보관 뒤 하루)
+    apply_server_side_encryption_by_default { sse_algorithm = "AES256" }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "longhorn" {
+  bucket                  = aws_s3_bucket.longhorn.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "longhorn" {
+  bucket = aws_s3_bucket.longhorn.id
+  rule {
+    id     = "noncurrent-30d" # Longhorn 이 보관 규칙(7개)대로 지운 블록 · 덮어쓴 메타데이터의 이전 판 — 30일 뒤 정리
     status = "Enabled"
-    filter { prefix = "longhorn/" }
-    noncurrent_version_expiration { noncurrent_days = 1 }
+    filter {}
+    noncurrent_version_expiration { noncurrent_days = var.lock_days }
+    expiration { expired_object_delete_marker = true }
+  }
+  rule {
+    id     = "abort-multipart-7d"
+    status = "Enabled"
+    filter {}
+    abort_incomplete_multipart_upload { days_after_initiation = 7 }
   }
 }
 
@@ -300,10 +342,10 @@ resource "aws_iam_role_policy" "sec_backup" {
   policy = data.aws_iam_policy_document.sec_backup.json
 }
 
-# Longhorn 백업 저장소(longhorn-backup) — Longhorn 은 증분 블록을 읽고 보관 규칙대로 지운다. 지워도 버전 관리 · Object Lock 이 이전 판을 지킨다
+# Longhorn 백업 저장소(longhorn-backup) — Longhorn 은 증분 블록을 읽고 보관 규칙대로 지운다. 지워도 버전 관리가 이전 판을 30일 지킨다
 # IAM 사용자(고정 키) — Longhorn 은 백업 Secret 의 정해진 키만 엔진에 넘기고 AWS_SESSION_TOKEN 은 넘기지 않는다(longhorn-manager types.go,
-# 2026-10-30 확인 — Roles Anywhere 임시 자격이 InvalidAccessKeyId). 그래서 다른 서버와 달리 장기 키를 쓴다. 권한은 longhorn/ 아래뿐이고,
-# 키가 새도 보관 기간 안의 판은 지울 수 없다 — Object Lock 거버넌스 모드(BK_LOCK_MODE)를 넘는 s3:BypassGovernanceRetention 이 이 사용자에게 없다
+# 2026-10-30 확인 — Roles Anywhere 임시 자격이 InvalidAccessKeyId). 그래서 다른 서버와 달리 장기 키를 쓴다. 권한은 Longhorn 버킷의 객체 넣기 ·
+# 읽기 · 지우기 · 목록뿐 — 판 지우기(DeleteObjectVersion) · 버킷 설정 권한이 없어, 키가 새도 이전 판은 수명 주기(30일)까지 남는다
 # 액세스 키는 Terraform 이 만들지 않는다(비밀 키가 state 에 남는다 — #51 과 같은 원칙) — aws iam create-access-key 로 발급해
 # 곧바로 SOPS 로 암호화한다(netseg/gitops longhorn-backup-secrets). 교체할 때 새 키를 넣고 옛 키를 지운다
 resource "aws_iam_user" "longhorn_backup" {
@@ -314,16 +356,11 @@ resource "aws_iam_user" "longhorn_backup" {
 data "aws_iam_policy_document" "longhorn_backup" {
   statement {
     actions   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
-    resources = ["${aws_s3_bucket.dump.arn}/longhorn/*"]
+    resources = ["${aws_s3_bucket.longhorn.arn}/*"]
   }
   statement {
     actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.dump.arn]
-    condition {
-      test     = "StringLike"
-      variable = "s3:prefix"
-      values   = ["longhorn/*", "longhorn/"]
-    }
+    resources = [aws_s3_bucket.longhorn.arn]
   }
 }
 
