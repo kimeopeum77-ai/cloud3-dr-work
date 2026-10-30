@@ -18,7 +18,7 @@ run "plan_default" {
     error_message = "기본 보관 거버넌스"
   }
   assert {
-    condition     = aws_iam_role.sec_backup.name == "sec-backup-put" && aws_iam_role.longhorn_backup.name == "longhorn-backup"
+    condition     = aws_iam_role.sec_backup.name == "sec-backup-put" && aws_iam_user.longhorn_backup.name == "longhorn-backup"
     error_message = "온프레미스 재구축 백업 역할 두 개(17장)"
   }
 }

@@ -196,7 +196,7 @@ resource "aws_rolesanywhere_trust_anchor" "ca" {
 }
 
 data "aws_iam_policy_document" "ra_trust" {
-  for_each = { dump_put = ["db-b"], restore_read = ["db-a", "db-b"], sec_backup = ["sec-1-backup"], longhorn_backup = ["itam-backup"] }
+  for_each = { dump_put = ["db-b"], restore_read = ["db-a", "db-b"], sec_backup = ["sec-1-backup"] }
   statement {
     actions = ["sts:AssumeRole", "sts:TagSession", "sts:SetSourceIdentity"]
     principals {
@@ -301,9 +301,14 @@ resource "aws_iam_role_policy" "sec_backup" {
 }
 
 # Longhorn 백업 저장소(longhorn-backup) — Longhorn 은 증분 블록을 읽고 보관 규칙대로 지운다. 지워도 버전 관리 · Object Lock 이 이전 판을 지킨다
-resource "aws_iam_role" "longhorn_backup" {
-  name               = "longhorn-backup"
-  assume_role_policy = data.aws_iam_policy_document.ra_trust["longhorn_backup"].json
+# IAM 사용자(고정 키) — Longhorn 은 백업 Secret 의 정해진 키만 엔진에 넘기고 AWS_SESSION_TOKEN 은 넘기지 않는다(longhorn-manager types.go,
+# 2026-10-30 확인 — Roles Anywhere 임시 자격이 InvalidAccessKeyId). 그래서 다른 서버와 달리 장기 키를 쓴다. 권한은 longhorn/ 아래뿐이고,
+# 키가 새도 보관 기간 안의 판은 지울 수 없다 — Object Lock 거버넌스 모드(BK_LOCK_MODE)를 넘는 s3:BypassGovernanceRetention 이 이 사용자에게 없다
+# 액세스 키는 Terraform 이 만들지 않는다(비밀 키가 state 에 남는다 — #51 과 같은 원칙) — aws iam create-access-key 로 발급해
+# 곧바로 SOPS 로 암호화한다(netseg/gitops longhorn-backup-secrets). 교체할 때 새 키를 넣고 옛 키를 지운다
+resource "aws_iam_user" "longhorn_backup" {
+  name = "longhorn-backup"
+  tags = { Purpose = "longhorn-backupstore" }
 }
 
 data "aws_iam_policy_document" "longhorn_backup" {
@@ -322,8 +327,8 @@ data "aws_iam_policy_document" "longhorn_backup" {
   }
 }
 
-resource "aws_iam_role_policy" "longhorn_backup" {
-  role   = aws_iam_role.longhorn_backup.id
+resource "aws_iam_user_policy" "longhorn_backup" {
+  user   = aws_iam_user.longhorn_backup.name
   policy = data.aws_iam_policy_document.longhorn_backup.json
 }
 
@@ -331,7 +336,7 @@ resource "aws_rolesanywhere_profile" "servers" {
   name             = "onprem-servers"
   enabled          = true
   duration_seconds = 3600
-  role_arns        = concat([aws_iam_role.dump_put.arn, aws_iam_role.sec_backup.arn, aws_iam_role.longhorn_backup.arn], aws_iam_role.restore_read[*].arn)
+  role_arns        = concat([aws_iam_role.dump_put.arn, aws_iam_role.sec_backup.arn], aws_iam_role.restore_read[*].arn)
 }
 
 # ── 경보(C-8) — 보관 · 정책 · 기록을 바꾸려는 시도는 메일로
