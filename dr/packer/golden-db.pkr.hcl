@@ -70,11 +70,11 @@ source "amazon-ebs" "db" {
 
 # VMware — 같은 절차로 온프레미스 템플릿. 관리자 PC(VMware Workstation)에서 굽는다
 source "vmware-iso" "db" {
-  iso_url              = var.iso_url
-  iso_checksum         = "sha256:23a1ac1175d8ccada7195863914ef1237f584ff25f73bd53da410d5fffd882b0"
-  guest_os_type        = "rockylinux-64"
+  iso_url       = var.iso_url
+  iso_checksum  = "sha256:23a1ac1175d8ccada7195863914ef1237f584ff25f73bd53da410d5fffd882b0"
+  guest_os_type = "rockylinux-64"
   # 재구축 도구(netseg/infra tools/rebuild.py)가 이미지 폴더에서 이 이름의 .vmx 를 찾는다 — k3s · base 이미지와 같다
-  vm_name              = "Rocky Linux 64-bit"
+  vm_name = "Rocky Linux 64-bit"
   # 화면 없이 기동한다 — 원격(SSH) 세션에서 굽으면 화면 모드 기동(vmrun … gui)이 돌아오지 않아 부팅 명령을 입력하지 못했다(2026-10-30)
   headless             = true
   cpus                 = 2
