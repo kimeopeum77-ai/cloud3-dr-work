@@ -58,6 +58,19 @@ resource "aws_s3_bucket_lifecycle_configuration" "dump" {
     expiration { days = 35 }
     noncurrent_version_expiration { noncurrent_days = 1 }
   }
+  rule {
+    id     = "sec-35d" # 온프레미스 재구축 — Gitea(패키지 제외) · Wazuh 설정 백업(age 암호문). 날마다 한 벌, 35일
+    status = "Enabled"
+    filter { prefix = "sec/" }
+    expiration { days = 35 }
+    noncurrent_version_expiration { noncurrent_days = 1 }
+  }
+  rule {
+    id     = "longhorn-noncurrent" # Longhorn 백업 저장소 — 지우기는 Longhorn 이 보관 규칙대로 한다(지운 판은 Object Lock 보관 뒤 하루)
+    status = "Enabled"
+    filter { prefix = "longhorn/" }
+    noncurrent_version_expiration { noncurrent_days = 1 }
+  }
 }
 
 # ── 감사 기록 — 두 계정의 CloudTrail 이 여기로
@@ -183,7 +196,7 @@ resource "aws_rolesanywhere_trust_anchor" "ca" {
 }
 
 data "aws_iam_policy_document" "ra_trust" {
-  for_each = { dump_put = ["db-b"], restore_read = ["db-a", "db-b"] }
+  for_each = { dump_put = ["db-b"], restore_read = ["db-a", "db-b"], sec_backup = ["sec-1-backup"], longhorn_backup = ["itam-backup"] }
   statement {
     actions = ["sts:AssumeRole", "sts:TagSession", "sts:SetSourceIdentity"]
     principals {
@@ -259,11 +272,66 @@ resource "aws_iam_role_policy" "restore_read" {
   policy = data.aws_iam_policy_document.restore_read.json
 }
 
+# 온프레미스 재구축용 백업(복구 사이트 17장) — 인증서 CN 으로 나눈다. 둘 다 덤프 버킷의 자기 접두만
+# SEC 백업 넣기(sec-backup-put) — sec/ 아래 넣기 · 목록만(지우기 · 덮어쓰기 금지, dump-put 과 같은 방식)
+resource "aws_iam_role" "sec_backup" {
+  name               = "sec-backup-put"
+  assume_role_policy = data.aws_iam_policy_document.ra_trust["sec_backup"].json
+}
+
+data "aws_iam_policy_document" "sec_backup" {
+  statement {
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.dump.arn}/sec/*"]
+  }
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.dump.arn]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["sec/*", "sec/"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "sec_backup" {
+  role   = aws_iam_role.sec_backup.id
+  policy = data.aws_iam_policy_document.sec_backup.json
+}
+
+# Longhorn 백업 저장소(longhorn-backup) — Longhorn 은 증분 블록을 읽고 보관 규칙대로 지운다. 지워도 버전 관리 · Object Lock 이 이전 판을 지킨다
+resource "aws_iam_role" "longhorn_backup" {
+  name               = "longhorn-backup"
+  assume_role_policy = data.aws_iam_policy_document.ra_trust["longhorn_backup"].json
+}
+
+data "aws_iam_policy_document" "longhorn_backup" {
+  statement {
+    actions   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
+    resources = ["${aws_s3_bucket.dump.arn}/longhorn/*"]
+  }
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.dump.arn]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["longhorn/*", "longhorn/"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "longhorn_backup" {
+  role   = aws_iam_role.longhorn_backup.id
+  policy = data.aws_iam_policy_document.longhorn_backup.json
+}
+
 resource "aws_rolesanywhere_profile" "servers" {
   name             = "onprem-servers"
   enabled          = true
   duration_seconds = 3600
-  role_arns        = concat([aws_iam_role.dump_put.arn], aws_iam_role.restore_read[*].arn)
+  role_arns        = concat([aws_iam_role.dump_put.arn, aws_iam_role.sec_backup.arn, aws_iam_role.longhorn_backup.arn], aws_iam_role.restore_read[*].arn)
 }
 
 # ── 경보(C-8) — 보관 · 정책 · 기록을 바꾸려는 시도는 메일로
