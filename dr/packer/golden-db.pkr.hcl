@@ -20,6 +20,12 @@ variable "promote_dir" {
   default     = "../../onprem/infra/files/db-b/root/opt/dr-promote"
 }
 
+variable "firstboot_dir" {
+  description = "VMware 빌드에만 — 재구축 첫 부팅 장치(netseg/infra 의 files/firstboot/). 빌드 전에 이 자리에 복사한다(저장소에 올리지 않는다)"
+  type        = string
+  default     = "firstboot"
+}
+
 variable "iso_url" {
   description = "Rocky 9.7 minimal ISO — 관리자 PC 에 받아 둔 경로를 주면 빠르다"
   type        = string
@@ -67,13 +73,19 @@ source "vmware-iso" "db" {
   iso_url              = var.iso_url
   iso_checksum         = "sha256:23a1ac1175d8ccada7195863914ef1237f584ff25f73bd53da410d5fffd882b0"
   guest_os_type        = "rockylinux-64"
-  vm_name              = local.name
+  # 재구축 도구(netseg/infra tools/rebuild.py)가 이미지 폴더에서 이 이름의 .vmx 를 찾는다 — k3s · base 이미지와 같다
+  vm_name              = "Rocky Linux 64-bit"
+  # 화면 없이 기동한다 — 원격(SSH) 세션에서 굽으면 화면 모드 기동(vmrun … gui)이 돌아오지 않아 부팅 명령을 입력하지 못했다(2026-10-30)
+  headless             = true
   cpus                 = 2
   memory               = 2048
   disk_size            = 20480
   network_adapter_type = "vmxnet3"
   disk_adapter_type    = "nvme"
   output_directory     = "output-vmware/${local.name}"
+  # kickstart 를 내주는 임시 HTTP 서버 — 포트를 하나로 고정해 관리자 PC 방화벽에서 그 포트만 VMware NAT 대역에 연다
+  http_port_min = 8686
+  http_port_max = 8686
   http_content = {
     "/ks.cfg" = templatefile("${path.root}/ks.pkrtpl.hcl", { password = var.build_password })
   }
@@ -134,10 +146,38 @@ build {
     ]
   }
 
-  # VMware 빌드 계정은 끝에 잠근다(템플릿에 쓸 수 있는 비밀번호가 남지 않게)
+  # VMware — 재구축 첫 부팅 장치(netseg/infra files/firstboot, tools/image-prep.sh 와 같은 결과)
+  # 첫 부팅이 guestinfo(open-vm-tools)로 이름 · 주소를 받고 GitHub Infra 의 rebuild.yml 을 ansible-pull(git)로 받는다
+  provisioner "shell" {
+    only   = ["vmware-iso.db"]
+    inline = ["rm -rf /tmp/firstboot && mkdir -p /tmp/firstboot"]
+  }
+
+  provisioner "file" {
+    only        = ["vmware-iso.db"]
+    source      = "${var.firstboot_dir}/"
+    destination = "/tmp/firstboot"
+  }
+
   provisioner "shell" {
     only            = ["vmware-iso.db"]
     execute_command = "sudo -S sh -eux -c '{{ .Vars }} {{ .Path }}'"
-    inline          = ["passwd -l packer"]
+    inline = [
+      "dnf -y install open-vm-tools git",
+      "systemctl enable vmtoolsd",
+      "install -m 0755 /tmp/firstboot/netseg-firstboot.sh /usr/local/sbin/netseg-firstboot.sh",
+      "install -m 0644 /tmp/firstboot/netseg-firstboot.service /etc/systemd/system/netseg-firstboot.service",
+      "systemctl enable netseg-firstboot.service",
+      "rm -rf /tmp/firstboot",
+      "dnf clean all",
+    ]
+  }
+
+  # VMware 빌드 계정은 끝에 잠근다(템플릿에 쓸 수 있는 비밀번호가 남지 않게)
+  # 복제할 VM 마다 새로 만들어지게 machine-id 를 비우고 SSH 호스트 키를 지운다(image-prep.sh 와 같다)
+  provisioner "shell" {
+    only            = ["vmware-iso.db"]
+    execute_command = "sudo -S sh -eux -c '{{ .Vars }} {{ .Path }}'"
+    inline          = ["passwd -l packer", "truncate -s 0 /etc/machine-id", "rm -f /etc/ssh/ssh_host_*"]
   }
 }

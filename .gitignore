@@ -17,3 +17,6 @@ terraform.rc
 
 # Terraform 이 만드는 Lambda 묶음(dr-base sunset.tf)
 dr/terraform/*/.build/
+# packer VMware 빌드에 넣는 첫 부팅 장치 — netseg/infra files/firstboot 의 사본(원본은 그쪽)
+dr/packer/firstboot/
+dr/packer/output-vmware/
