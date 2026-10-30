@@ -17,6 +17,10 @@ run "plan_default" {
     condition     = aws_s3_bucket_object_lock_configuration.dump.rule[0].default_retention[0].mode == "GOVERNANCE"
     error_message = "기본 보관 거버넌스"
   }
+  assert {
+    condition     = aws_iam_role.sec_backup.name == "sec-backup-put" && aws_iam_role.longhorn_backup.name == "longhorn-backup"
+    error_message = "온프레미스 재구축 백업 역할 두 개(17장)"
+  }
 }
 run "plan_restore" {
   command = plan
