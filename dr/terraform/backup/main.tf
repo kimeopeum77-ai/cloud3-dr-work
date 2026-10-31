@@ -60,7 +60,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "dump" {
     noncurrent_version_expiration { noncurrent_days = 1 }
   }
   rule {
-    id     = "sec-35d" # 온프레미스 재구축 — Gitea(패키지 제외) · Wazuh 설정 백업(age 암호문). 날마다 한 벌, 35일
+    id     = "sec-35d" # 온프레미스 재구축 — Gitea 데이터 폴더 전체(저장소 · 내장 DB · 패키지) · Wazuh 설정 백업(age 암호문). 날마다 한 벌, 35일
     status = "Enabled"
     filter { prefix = "sec/" }
     expiration { days = 35 }
@@ -396,6 +396,20 @@ data "aws_iam_policy_document" "alerts" {
       identifiers = ["events.amazonaws.com"]
     }
   }
+  statement {
+    sid       = "BackupMissingAlarm" # 아래 '백업이 오지 않음' 경보
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.alerts.arn]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudwatch.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.me]
+    }
+  }
 }
 
 resource "aws_sns_topic_policy" "alerts" {
@@ -421,6 +435,55 @@ resource "aws_cloudwatch_event_rule" "tamper" {
 resource "aws_cloudwatch_event_target" "tamper" {
   rule = aws_cloudwatch_event_rule.tamper.name
   arn  = aws_sns_topic.alerts.arn
+}
+
+# ── 백업이 오지 않음 — 온프레미스는 덤프 · 반출이 실패해도 알리지 않는다. 받는 쪽에서 '정해진 시간 안에 새 객체가 없음'을 본다
+# 원인(덤프 실패 · 올리기 실패 · 인증서 만료 · 프록시 · 서버 정지)을 가리지 않고 잡는다. 온프레미스에 통신을 더하지 않는다
+# 객체 생성 이벤트(EventBridge, 무료)를 규칙이 세고, 경보가 그 수(AWS/Events MatchedEvents, 무료 기본 지표)를 본다.
+# S3 요청 지표는 쓰지 않는다 — 필터마다 유료 지표가 생긴다. 이벤트가 하나도 없으면 지표가 비므로 빈 값을 '없음'으로 본다
+resource "aws_s3_bucket_notification" "dump" {
+  bucket      = aws_s3_bucket.dump.id
+  eventbridge = true
+}
+
+locals {
+  # 접두사 · 이름. 둘 다 하루 한 벌(db: 자정 덤프 db-dump-s3, sec/gitea: 03:00 gitea-backup)이라 26시간을 본다
+  backup_watch = {
+    db        = { prefix = "db/", what = "DB 자정 덤프(db-b)" }
+    sec-gitea = { prefix = "sec/gitea/", what = "Gitea 백업(sec-1)" }
+  }
+}
+
+resource "aws_cloudwatch_event_rule" "backup_arrived" {
+  for_each    = local.backup_watch
+  name        = "backup-arrived-${each.key}"
+  description = "${each.value.what} — 덤프 버킷에 새 객체(경보가 수를 센다, 대상 없음)"
+  event_pattern = jsonencode({
+    source      = ["aws.s3"]
+    detail-type = ["Object Created"]
+    detail = {
+      bucket = { name = [aws_s3_bucket.dump.bucket] }
+      object = { key = [{ prefix = each.value.prefix }] }
+    }
+  })
+}
+
+resource "aws_cloudwatch_metric_alarm" "backup_missing" {
+  for_each            = local.backup_watch
+  alarm_name          = "backup-missing-${each.key}"
+  alarm_description   = "${each.value.what}가 26시간 동안 s3://${aws_s3_bucket.dump.bucket}/${each.value.prefix} 에 오지 않았다"
+  namespace           = "AWS/Events"
+  metric_name         = "MatchedEvents"
+  dimensions          = { RuleName = aws_cloudwatch_event_rule.backup_arrived[each.key].name }
+  statistic           = "Sum"
+  period              = 3600 # 1시간 × 26 — 기간이 1시간 이상이면 평가 범위는 7일까지 된다
+  evaluation_periods  = 26
+  datapoints_to_alarm = 26 # 26시간 내내 0 일 때만. 하루 한 벌이므로 정상이면 늘 한 번은 들어온다
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching" # 이벤트가 없으면 지표가 비어 있다 — 비어 있음이 곧 '오지 않음'
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn] # 다시 들어오면 회복 메일
 }
 
 # ── GuardDuty(C-8) — 평소 사람이 보지 않는 계정의 자격 증명 탈취 · 이상 API · 덤프 버킷 이상 접근을 찾는다
