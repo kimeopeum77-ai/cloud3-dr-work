@@ -15,10 +15,10 @@ jobs:
     defaults:
       run: { working-directory: dr/packer }
     steps:
-      - uses: actions/checkout@v5
-      - uses: hashicorp/setup-packer@main
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
         with: { version: 1.16.1 }
-      - uses: aws-actions/configure-aws-credentials@v5
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
         with:
           role-to-assume: ${{ vars.IMAGE_ROLE_ARN }}
           aws-region: ap-northeast-2
