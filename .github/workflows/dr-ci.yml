@@ -17,8 +17,8 @@ jobs:
   fmt:
     runs-on: [self-hosted, wsl-305]   # 이 PC(WSL)의 자체 러너 — 호스트 러너 월 포함 사용량 소진(2026-10-29)
     steps:
-      - uses: actions/checkout@v5
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with: { terraform_version: 1.16.6, terraform_wrapper: false }
       - run: terraform fmt -check -recursive -diff dr/terraform
 
@@ -31,10 +31,10 @@ jobs:
     defaults:
       run: { working-directory: "dr/terraform/${{ matrix.root }}" }
     steps:
-      - uses: actions/checkout@v5
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with: { terraform_version: 1.16.6, terraform_wrapper: false }
-      - uses: terraform-linters/setup-tflint@v6
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
         with: { tflint_version: v0.64.0 }
       - name: init(백엔드 없이)
         run: terraform init -input=false -backend=false
@@ -52,8 +52,8 @@ jobs:
     defaults:
       run: { working-directory: dr/packer }
     steps:
-      - uses: actions/checkout@v5
-      - uses: hashicorp/setup-packer@main
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
         with: { version: 1.16.1 }
       - run: packer fmt -check -diff .
       - run: packer init . && packer validate -syntax-only .

@@ -1,7 +1,11 @@
 variable "kubernetes_version" {
-  description = "EKS 판 — 온프레미스 k3s 와 같은 부(minor)로. null 이면 AWS 기본"
+  description = "EKS 판 — 온프레미스 k3s 와 같은 부(minor). 지정하지 않으면(null) 만들 때의 AWS 기본 판이 되어 온프레미스와 어긋나므로 받지 않는다"
   type        = string
-  default     = null
+  default     = "1.36" # 온프레미스 k3s 1.36. EKS 표준 지원은 2027-08-02 까지(AWS 판 수명 표, 2026-10-31 확인)
+  validation {
+    condition     = can(regex("^1\\.[0-9]+$", var.kubernetes_version))
+    error_message = "부 판까지만 적는다(예: 1.36)."
+  }
 }
 
 variable "admin_cidrs" {
