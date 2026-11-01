@@ -53,7 +53,7 @@ jobs:
       run: { working-directory: dr/packer }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
+      - uses: hashicorp/setup-packer@652a4efa801316809868f895fa28bb1d1e57eb9b # main(2026-10-31) — 이전과 같은 코드
         with: { version: 1.16.1 }
       - run: packer fmt -check -diff .
       - run: packer init . && packer validate -syntax-only .
