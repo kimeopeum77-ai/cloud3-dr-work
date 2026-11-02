@@ -238,7 +238,7 @@ resource "aws_rolesanywhere_trust_anchor" "ca" {
 }
 
 data "aws_iam_policy_document" "ra_trust" {
-  for_each = { dump_put = ["db-b"], restore_read = ["db-a", "db-b"], sec_backup = ["sec-1-backup"] }
+  for_each = { dump_put = ["db-b"], restore_read = ["db-a", "db-b", "restore-admin"], sec_backup = ["sec-1-backup"] }
   statement {
     actions = ["sts:AssumeRole", "sts:TagSession", "sts:SetSourceIdentity"]
     principals {
@@ -287,6 +287,7 @@ resource "aws_iam_role_policy" "dump_put" {
 
 # 되돌리기 읽기(restore-read) — 평소 없다. 켤 때는 5명 중 3명 승인 뒤 -var restore_read_enabled=true
 #   sec/gitea/ 는 age 암호문이다 — 받아도 팀 키(5명 중 3명 분할 키) 없이는 풀 수 없다
+#   CN=restore-admin 은 복구 전용 — 서버를 모두 잃어도 받도록. 평소 인증서를 두지 않고, 그때 USB CA 로 서명한다
 resource "aws_iam_role" "restore_read" {
   count              = var.restore_read_enabled ? 1 : 0
   name               = "restore-read"
