@@ -286,6 +286,7 @@ resource "aws_iam_role_policy" "dump_put" {
 }
 
 # 되돌리기 읽기(restore-read) — 평소 없다. 켤 때는 5명 중 3명 승인 뒤 -var restore_read_enabled=true
+#   sec/gitea/ 는 age 암호문이다 — 받아도 팀 키(5명 중 3명 분할 키) 없이는 풀 수 없다
 resource "aws_iam_role" "restore_read" {
   count              = var.restore_read_enabled ? 1 : 0
   name               = "restore-read"
@@ -295,7 +296,7 @@ resource "aws_iam_role" "restore_read" {
 data "aws_iam_policy_document" "restore_read" {
   statement {
     actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.dump.arn}/db/*"]
+    resources = ["${aws_s3_bucket.dump.arn}/db/*", "${aws_s3_bucket.dump.arn}/sec/gitea/*"]
   }
   statement {
     actions   = ["s3:ListBucket"]
@@ -303,7 +304,7 @@ data "aws_iam_policy_document" "restore_read" {
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = ["db/*", "db/"]
+      values   = ["db/*", "db/", "sec/gitea/*", "sec/gitea/"]
     }
   }
 }
