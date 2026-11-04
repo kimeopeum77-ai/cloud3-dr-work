@@ -66,6 +66,14 @@ resource "aws_s3_bucket_lifecycle_configuration" "dump" {
     expiration { days = 35 }
     noncurrent_version_expiration { noncurrent_days = 1 }
   }
+  rule {
+    # 온프레미스 재구축 VM 이미지(복구 사이트 17장) — 첫 부팅 장치를 넣은 준비 이미지 zip. 지금 판은 지우지 않고(재해 때 받아야 한다),
+    # 새로 올려 덮인 지난 판만 보관 기간이 끝난 뒤 지운다. 올리기는 bk-admin(사람)만, 쓰는 쪽은 저장소의 SHA-256 목록과 대조한다
+    id     = "images-keep"
+    status = "Enabled"
+    filter { prefix = "images/" }
+    noncurrent_version_expiration { noncurrent_days = var.lock_days + 1 }
+  }
 }
 
 # ── Longhorn 백업 버킷(온프레미스 k3s 볼륨) — 덤프 버킷과 따로. Object Lock 없음
@@ -287,6 +295,7 @@ resource "aws_iam_role_policy" "dump_put" {
 
 # 되돌리기 읽기(restore-read) — 평소 없다. 켤 때는 5명 중 3명 승인 뒤 -var restore_read_enabled=true
 #   sec/gitea/ 는 age 암호문이다 — 받아도 팀 키(5명 중 3명 분할 키) 없이는 풀 수 없다
+#   images/ 는 온프레미스 재구축 VM 이미지(비밀 없음) — 재해 때 새 PC 로 받는다
 #   CN=restore-admin 은 복구 전용 — 서버를 모두 잃어도 받도록. 평소 인증서를 두지 않고, 그때 USB CA 로 서명한다
 resource "aws_iam_role" "restore_read" {
   count              = var.restore_read_enabled ? 1 : 0
@@ -297,7 +306,7 @@ resource "aws_iam_role" "restore_read" {
 data "aws_iam_policy_document" "restore_read" {
   statement {
     actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.dump.arn}/db/*", "${aws_s3_bucket.dump.arn}/sec/gitea/*"]
+    resources = ["${aws_s3_bucket.dump.arn}/db/*", "${aws_s3_bucket.dump.arn}/sec/gitea/*", "${aws_s3_bucket.dump.arn}/images/*"]
   }
   statement {
     actions   = ["s3:ListBucket"]
@@ -305,7 +314,7 @@ data "aws_iam_policy_document" "restore_read" {
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = ["db/*", "db/", "sec/gitea/*", "sec/gitea/"]
+      values   = ["db/*", "db/", "sec/gitea/*", "sec/gitea/", "images/*", "images/"]
     }
   }
 }
