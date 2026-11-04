@@ -206,22 +206,21 @@ resource "aws_security_group" "alb" {
   }
 }
 
-# ALB → 파드(TargetGroupBinding 은 파드 주소를 대상으로 넣는다)
-resource "aws_vpc_security_group_ingress_rule" "alb_to_pods" {
-  for_each                     = var.apps
-  security_group_id            = module.eks.cluster_primary_security_group_id
-  referenced_security_group_id = aws_security_group.alb.id
-  from_port                    = each.value.port
-  to_port                      = each.value.port
-  ip_protocol                  = "tcp"
+# ALB → 파드(TargetGroupBinding 은 파드 주소를 대상으로 넣는다) — 앱 포트 · 상태 확인 포트를 포트마다 한 번만.
+# 서비스마다 만들면 keycloak · netbox 가 같은 8080 이라 같은 규칙이 두 번 생겨 AWS 가 InvalidPermission.Duplicate 로 거절했다(2026-11-04 훈련)
+locals {
+  alb_pod_ports = toset(distinct(concat(
+    [for v in var.apps : tostring(v.port)],
+    [for v in var.apps : tostring(v.health_port) if v.health_port != null],
+  )))
 }
 
-resource "aws_vpc_security_group_ingress_rule" "alb_to_pods_health" {
-  for_each                     = { for k, v in var.apps : k => v if v.health_port != null }
+resource "aws_vpc_security_group_ingress_rule" "alb_to_pods" {
+  for_each                     = local.alb_pod_ports
   security_group_id            = module.eks.cluster_primary_security_group_id
   referenced_security_group_id = aws_security_group.alb.id
-  from_port                    = each.value.health_port
-  to_port                      = each.value.health_port
+  from_port                    = tonumber(each.key)
+  to_port                      = tonumber(each.key)
   ip_protocol                  = "tcp"
 }
 
