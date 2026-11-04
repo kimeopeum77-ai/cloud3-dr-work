@@ -138,7 +138,7 @@ flows:
 
   # ── 백업 · DR
   - { id: 58, name: SEC → NFS 백업, from: wazuh, to: nfs, tcp: [2049], at: common }
-  - { id: 73, name: 매일 덤프 사본(NFSv4), from: db_b, to: nfs, tcp: [2049], at: common, why: "매일 덤프의 두 번째 사본" }
+  - { id: 73, name: 매일 덤프 사본(NFSv4), from: db_b, to: nfs, tcp: [2049], at: common, why: "db-b 자정 덤프 사본을 nfs-srv 로(암호문)" }
   - { id: 69, name: 바깥 HTTPS 프록시, from: egress, to: gw, tcp: [3128], at: common, why: "DRS · Roles Anywhere · S3 덤프(db-b), 푸시 미러(Gitea), 러너(sec-1), CloudWatch(Grafana), 공식 차트(Argo CD 허브 — sec-1 서비스 주소 20.11). drs_test 는 임시" }
 
   # ── GitOps
