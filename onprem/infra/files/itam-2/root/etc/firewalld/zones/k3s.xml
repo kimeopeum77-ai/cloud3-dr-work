@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 3차 C-2(3노드): itam k3s 노드끼리만 — 출발지가 세 노드면 이 영역이 먼저 걸린다(k3s 공식 포트 표)
+<!-- itam k3s 노드끼리만 — 출발지가 세 노드면 이 영역이 먼저 걸린다(k3s 공식 포트 표)
      6443 API · 2379-2380 내장 etcd · 10250 kubelet · 8472/udp flannel VXLAN · 7946 MetalLB L2 memberlist -->
 <zone>
   <short>k3s</short>

@@ -3,10 +3,10 @@ resources: [deployment.yaml, service.yaml, migrate-job.yaml, cronjobs.yaml, pdb.
 images:
   - name: compweb
     newName: gitea.nube.it.kr/web/compweb
-    newTag: "1.1.36"   # 판은 이 한 줄 — 2차 deploy/container/compose.yml 과 같은 판
+    newTag: "1.1.36"   # 판은 이 한 줄 — 기존 deploy/container/compose.yml 과 같은 판
 configMapGenerator:
   - name: compweb-env
-    literals:   # 2차 /opt/stacks/compweb/.env 의 비밀 아닌 값 — 바꾸지 않는다
+    literals:   # 기존 /opt/stacks/compweb/.env 의 비밀 아닌 값 — 바꾸지 않는다
       - TZ=Asia/Seoul
       - APP_ENV=prod
       - APP_BASE_URL=https://web.nube.it.kr          # B-6 에서 https://web.nube.it.kr

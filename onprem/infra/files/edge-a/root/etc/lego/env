@@ -1,4 +1,4 @@
-# edge 공인 인증서(3차 D-5) — lego 5.5.2, DNS-01(Route 53). 비밀 값 없음
+# edge 공인 인증서 — lego 5.5.2, DNS-01(Route 53). 비밀 값 없음
 # 인증서는 nginx 가 이미 읽는 /etc/pki 아래 — /etc/pki/lego/certificates/nube.it.kr.crt · .key
 LEGO_PATH=/etc/pki/lego
 LEGO_CERT_NAME=nube.it.kr

@@ -1,4 +1,4 @@
-# Keycloak 25.0.2(2차와 같은 판) — 2개를 두고 하나씩 바꿔 판을 올려도 로그인이 멈추지 않는다(ISMS-P 2.9.2)
+# Keycloak 25.0.2(기존과 같은 판) — 2개를 두고 하나씩 바꿔 판을 올려도 로그인이 멈추지 않는다(ISMS-P 2.9.2)
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: keycloak, labels: { app: keycloak } }

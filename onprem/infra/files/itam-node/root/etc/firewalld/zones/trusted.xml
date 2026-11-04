@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 3차 C-2: itam-node k3s 파드 · 서비스 대역을 믿는다(k3s 공식 안내) -->
+<!-- itam-node k3s 파드 · 서비스 대역을 믿는다(k3s 공식 안내) -->
 <zone target="ACCEPT">
   <short>Trusted</short>
   <source address="10.42.0.0/16"/>

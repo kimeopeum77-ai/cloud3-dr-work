@@ -1,4 +1,4 @@
-# MetalLB 주소 — 이 머신의 서비스 주소 하나만(L2, 3차 C-2). Argo CD 가 CRD 가 생길 때까지 재시도하며 적용한다
+# MetalLB 주소 — 이 머신의 서비스 주소 하나만(L2). Argo CD 가 CRD 가 생길 때까지 재시도하며 적용한다
 apiVersion: metallb.io/v1beta1
 kind: IPAddressPool
 metadata: { name: svc, namespace: metallb-system }

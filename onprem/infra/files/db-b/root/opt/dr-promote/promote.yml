@@ -1,6 +1,6 @@
-# 승격 플레이북(3차 A-10) — AWS 에 DRS 로 뜬 db-b 에서만. SSM Run Command 가 부른다:
+# 승격 플레이북 — AWS 에 DRS 로 뜬 db-b 에서만. SSM Run Command 가 부른다:
 #   ansible-playbook -i localhost, -c local /opt/dr-promote/promote.yml
-# 사설 영역 ID 는 이름(nube.it.kr)으로 찾는다 — 이 서버의 인스턴스 역할에 route53 읽기 · 바꾸기가 있어야 한다(A-9)
+# 사설 영역 ID 는 이름(nube.it.kr)으로 찾는다 — 이 서버의 인스턴스 역할에 route53 읽기 · 바꾸기가 있어야 한다
 # 하는 일: 고가용성 장치 멈춤 → PostgreSQL 승격 → MariaDB 복제 끊고 쓰기 열기 → DB 이름을 이 서버로 → 매일 덤프 사본을 AWS 판으로
 # 두 번 돌려도 같은 결과(이미 승격됐으면 건너뛴다)
 - name: 복구 사이트 DB 승격
@@ -16,7 +16,7 @@
     stacks_dir: /opt/stacks
     names: { pg: db-pg.nube.it.kr, maria: db-maria.nube.it.kr }
   tasks:
-    - name: AWS 안인지(IMDS) — 온프레미스 db-b 에서 돌리면 2차 고가용성을 깨므로 멈춘다
+    - name: AWS 안인지(IMDS) — 온프레미스 db-b 에서 돌리면 온프레미스 고가용성을 깨므로 멈춘다
       ansible.builtin.uri:
         url: http://169.254.169.254/latest/api/token
         method: PUT
@@ -38,7 +38,7 @@
       ansible.builtin.systemd: { name: keepalived, state: stopped, enabled: false }
       failed_when: false
 
-    - name: ① etcd 멈춤 — 2차 db-b 는 etcd 를 systemd 프로그램으로 돌린다(혼자 남은 한 표라 쓸모없다)
+    - name: ① etcd 멈춤 — 기존 db-b 는 etcd 를 systemd 프로그램으로 돌린다(혼자 남은 한 표라 쓸모없다)
       ansible.builtin.systemd: { name: etcd, state: stopped, enabled: false }
       failed_when: false
 
@@ -127,7 +127,7 @@
         - { n: db-dump-dr.timer, s: stopped, e: false }
         - { n: mnt-dbdump.mount, s: stopped, e: false }
         - { n: db-dump-aws.timer, s: started, e: true }
-      # 골든 이미지로 새로 띄운 DB 서버(A-12)에는 이 유닛들이 없다 — 없는 유닛에서 멈추지 않고 넘어간다
+      # 골든 이미지로 새로 띄운 DB 서버에는 이 유닛들이 없다 — 없는 유닛에서 멈추지 않고 넘어간다
       # (①의 keepalived · etcd 와 같은 방식. 덤프 사본이 실제로 켜졌는지는 A-10 확인에서 본다)
       failed_when: false
       when: not promote_test

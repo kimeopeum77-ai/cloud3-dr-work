@@ -1,5 +1,5 @@
 [Unit]
-Description=매일 덤프 사본 — 복구 사이트 판(3차 A-10 승격 플레이북 ⑤가 켠다). S3 만 · 프록시 없이(NAT 게이트웨이)
+Description=매일 덤프 사본 — 복구 사이트 판(승격 플레이북 ⑤가 켠다). S3 만 · 프록시 없이(NAT 게이트웨이)
 After=network-online.target
 [Service]
 Type=oneshot

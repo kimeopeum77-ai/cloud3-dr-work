@@ -1,4 +1,4 @@
-# 복구 사이트 — 재해 · 훈련 때 GitHub Actions(gh-dr-apply)가 세우고 그날 destroy 한다(3차 D-8 · C-4 · D-9)
+# 복구 사이트 — 재해 · 훈련 때 GitHub Actions(gh-dr-apply)가 세우고 그날 destroy 한다
 # 역할 · 공개 영역 · KMS 는 dr-base 에 있고 이름으로 찾는다. 이 루트는 IAM 을 만들지 않는다
 
 data "aws_region" "here" {}
@@ -14,7 +14,7 @@ data "aws_route53_zone" "public" {
 locals {
   region   = data.aws_region.here.region
   azs      = ["${local.region}a", "${local.region}c"]
-  flow_log = "arn:aws:s3:::nube-it-kr-dr-trail/flow/" # 흐름 로그(C-8) — 백업 · 감사 계정 감사 버킷(backup 루트가 쓰기 허용)
+  flow_log = "arn:aws:s3:::nube-it-kr-dr-trail/flow/" # 흐름 로그 — 백업 · 감사 계정 감사 버킷(backup 루트가 쓰기 허용)
 }
 
 # ── 복구 VPC(3.12) — 공개(ALB · NAT) · 앱(EKS 노드) · 데이터(복구 DB 서버)
@@ -95,7 +95,7 @@ module "cleanroom_endpoints" {
   } }
 }
 
-# ── EKS Auto Mode(C-4) — 역할은 dr-base 것. API 는 관리 대역에만 열고 사람은 access entry 로
+# ── EKS Auto Mode — 역할은 dr-base 것. API 는 관리 대역에만 열고 사람은 access entry 로
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "21.29.0"
@@ -135,7 +135,7 @@ module "eks" {
   } }
 }
 
-# ── 복구 DB 서버 자리(A-9) — DRS 기동 설정(CLI)이 이 보안 그룹 · 데이터 서브넷을 쓴다
+# ── 복구 DB 서버 자리 — DRS 기동 설정(CLI)이 이 보안 그룹 · 데이터 서브넷을 쓴다
 resource "aws_security_group" "db" {
   name        = "dr-db"
   description = "Recovered DB - 3306 and 5432 from app subnets only"
@@ -160,13 +160,13 @@ resource "aws_security_group" "db" {
   }
 }
 
-# ── DB 이름(A-4 · A-10) — 승격 플레이북이 db-pg · db-maria 를 복구 DB 서버 주소로 바꾼다
+# ── DB 이름 — 승격 플레이북이 db-pg · db-maria 를 복구 DB 서버 주소로 바꾼다
 resource "aws_route53_zone" "private" {
   name = "nube.it.kr"
   vpc { vpc_id = module.vpc.vpc_id }
 }
 
-# ── ALB(D-8) — 이름별로 나누고, Keycloak 관리 콘솔은 관리 대역만. 대상 그룹은 TargetGroupBinding(site-apps)이 채운다
+# ── ALB — 이름별로 나누고, Keycloak 관리 콘솔은 관리 대역만. 대상 그룹은 TargetGroupBinding(site-apps)이 채운다
 resource "aws_acm_certificate" "wild" {
   domain_name       = "*.nube.it.kr"
   validation_method = "DNS"
@@ -321,7 +321,7 @@ resource "aws_lb_listener_rule" "app" {
   }
 }
 
-# ── WAF(D-9) — 평소 없다. 허용 대역을 넓혀야 할 때만 켜고 로그인 경로에 속도 제한
+# ── WAF — 평소 없다. 허용 대역을 넓혀야 할 때만 켜고 로그인 경로에 속도 제한
 resource "aws_wafv2_web_acl" "this" {
   count = var.waf_enabled ? 1 : 0
   name  = "nube-dr"
@@ -373,7 +373,7 @@ resource "aws_wafv2_web_acl_association" "this" {
   web_acl_arn  = aws_wafv2_web_acl.this[0].arn
 }
 
-# ── 이름 전환(D-11) — dns_switched=true 로 적용하면 공개 영역의 앱 이름이 ALB 로 간다
+# ── 이름 전환 — dns_switched=true 로 적용하면 공개 영역의 앱 이름이 ALB 로 간다
 resource "aws_route53_record" "app" {
   for_each = var.dns_switched ? var.apps : {}
   zone_id  = data.aws_route53_zone.public.zone_id

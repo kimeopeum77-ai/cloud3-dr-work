@@ -1,4 +1,4 @@
-# k3s 설정(3차 C-2, 3노드) — itam-1 · 2 · 3 이 모두 server(컨트롤 플레인 + 워커, 내장 etcd)
+# k3s 설정(3노드) — itam-1 · 2 · 3 이 모두 server(컨트롤 플레인 + 워커, 내장 etcd)
 # k3s 가 시작할 때 읽는다. 세 노드는 node-ip 와 첫 줄(cluster-init / server)만 다르다
 server: https://192.168.10.21:6443   # itam-1 에 붙는다(처음 한 번) — 붙은 뒤에는 etcd 구성원으로 서로 찾는다
 token-file: /etc/rancher/k3s/cluster-token   # 세 노드 같은 값 — 저장소에 두지 않는다(Ansible vault 로 0600 배치)

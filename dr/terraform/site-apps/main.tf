@@ -1,4 +1,4 @@
-# 복구 클러스터 위의 것(3차 C-5) — site 다음에 적용한다
+# 복구 클러스터 위의 것 — site 다음에 적용한다
 # Kyverno 를 먼저(서명 없는 이미지는 실패 시 거부) → Argo CD(온프레미스와 같은 차트 · 같은 판 · 같은 값) → 뿌리 앱
 # 서비스는 replicas 0 으로 들어오고, 비밀 값 앱은 자동 동기화가 없다(재해 선언 때 B-13 이 켠다)
 
@@ -48,7 +48,7 @@ resource "helm_release" "argocd" {
       ]
       volumes = [
         { name = "custom-tools", emptyDir = {} },
-        { name = "sops-age", secret = { secretName = "sops-age", optional = true } }, # 키는 재해 선언 때(B-13)
+        { name = "sops-age", secret = { secretName = "sops-age", optional = true } }, # 키는 재해 선언 때
       ]
       initContainers = [{
         name         = "install-ksops"
@@ -78,7 +78,7 @@ locals {
     compweb-dr  = { path = "dr/compweb", ns = "compweb", wave = "1", sync = local.auto, images = ["compweb=${local.ecr}/compweb"] }
     glpi-dr     = { path = "dr/glpi", ns = "glpi", wave = "1", sync = local.auto }
     netbox-dr   = { path = "dr/netbox", ns = "netbox", wave = "1", sync = local.auto }
-    # 비밀 값 — 자동 동기화 없음. 재해 선언 때 SOPS 키를 넣고(B-13) 손으로 동기화한다
+    # 비밀 값 — 자동 동기화 없음. 재해 선언 때 SOPS 키를 넣고 손으로 동기화한다
     keycloak-secrets-dr = { path = "keycloak-secrets", ns = "keycloak", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
     compweb-secrets-dr  = { path = "compweb-secrets", ns = "compweb", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
     glpi-secrets-dr     = { path = "glpi-secrets", ns = "glpi", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }

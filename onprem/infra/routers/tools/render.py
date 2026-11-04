@@ -90,7 +90,7 @@ def nft_rules(m, at):
 def render_nft(m):
     defines = [k for k in m.groups if k.startswith("$")]
     head = [
-        "# netseg-common.nft — 라우터 6대에 똑같이 들어간다(3차)",
+        "# netseg-common.nft — 라우터 6대에 똑같이 들어간다",
         "# 손으로 고치지 않는다 — matrix.yml 을 고치고 tools/render.py 로 만든다",
         "# 규칙은 주소로만 쓴다. 구간 사이 통신은 나가는 라우터와 들어오는 라우터에서 같은 줄로 두 번 검사된다",
         "",

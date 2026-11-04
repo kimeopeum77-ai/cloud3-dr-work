@@ -1,9 +1,9 @@
-# act_runner 설정(3차 B-7) — 이 파일의 labels 가 등록 때 값보다 앞선다
+# act_runner 설정 — 이 파일의 labels 가 등록 때 값보다 앞선다
 runner:
   capacity: 1
   labels:
-    - "ci:docker://gw.nube.it.kr:5002/ci-ansible:1"            # 2차 infra 검사 그대로
-    - "build:docker://gw.nube.it.kr:5000/rockylinux/rockylinux:9"   # 3차 이미지 빌드 · 서명 — 공식 Rocky 이미지
+    - "ci:docker://gw.nube.it.kr:5002/ci-ansible:1"            # 기존 infra 검사 그대로
+    - "build:docker://gw.nube.it.kr:5000/rockylinux/rockylinux:9"   # 이미지 빌드 · 서명 — 공식 Rocky 이미지
 container:
   # 호스트 docker 소켓은 이미지 빌드 · 넣기에 쓴다 — docker_host 를 비워 두면 act_runner 가 작업 컨테이너에 스스로 붙인다(라벨을 가리지 않아 ci 작업에도 붙는다)
   # options 로 -v /var/run/docker.sock 을 또 주면 'Duplicate mount point' 로 작업 컨테이너를 만들지 못한다(2026-10-27 첫 실행에서 확인). 다른 볼륨은 허용하지 않는다

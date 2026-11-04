@@ -1,4 +1,4 @@
-# Wazuh 판정 수집 — 매시(2차 compweb-collect.timer)
+# Wazuh 판정 수집 — 매시(기존 compweb-collect.timer)
 apiVersion: batch/v1
 kind: CronJob
 metadata: { name: compweb-collect }
@@ -33,7 +33,7 @@ spec:
               securityContext: { readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
               command: ["python", "-m", "app.collect", "--latest"]
 ---
-# 알림 — 2분마다(2차 compweb-notify.timer)
+# 알림 — 2분마다(기존 compweb-notify.timer)
 apiVersion: batch/v1
 kind: CronJob
 metadata: { name: compweb-notify }
@@ -68,7 +68,7 @@ spec:
               securityContext: { readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
               command: ["python", "-m", "app.notify", "--flush"]
 ---
-# 백업 — 매일 02:30(2차 compweb-backup.timer)
+# 백업 — 매일 02:30(기존 compweb-backup.timer)
 apiVersion: batch/v1
 kind: CronJob
 metadata: { name: compweb-backup }

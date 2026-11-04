@@ -99,7 +99,7 @@ source "vmware-iso" "db" {
 build {
   sources = ["source.amazon-ebs.db", "source.vmware-iso.db"]
 
-  # 설치 절차 — 2차 DB편의 db-b 와 같은 것(Docker CE · NFS · Ansible), 9.7 고정
+  # 설치 절차 — Docker 이관 DB편의 db-b 와 같은 것(Docker CE · NFS · Ansible), 9.7 고정
   provisioner "shell" {
     execute_command = "sudo -S sh -eux -c '{{ .Vars }} {{ .Path }}'"
     inline = [
