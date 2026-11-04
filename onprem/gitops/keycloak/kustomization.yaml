@@ -5,7 +5,7 @@ configMapGenerator:
     options: { disableNameSuffixHash: false }
     literals:
       - KC_DB=mariadb
-      - KC_DB_URL=jdbc:mariadb://192.168.50.11:3306/keycloak     # MariaDB VIP(MaxScale) — 2차 그대로
+      - KC_DB_URL=jdbc:mariadb://192.168.50.11:3306/keycloak     # MariaDB VIP(MaxScale) — 기존 그대로
       - KC_HOSTNAME=https://keycloak.nube.it.kr               # B-6 에서 https://keycloak.nube.it.kr 으로
       - KC_PROXY_HEADERS=xforwarded
       - KC_HTTP_ENABLED=true

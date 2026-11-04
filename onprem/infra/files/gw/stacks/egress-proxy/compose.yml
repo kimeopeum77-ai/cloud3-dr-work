@@ -1,4 +1,4 @@
-# gw 포워드 프록시(3차 D-2) — 공식 이미지 ubuntu/squid 를 gw 캐시(5000 = docker.io)로 받는다
+# gw 포워드 프록시 — 공식 이미지 ubuntu/squid 를 gw 캐시(5000 = docker.io)로 받는다
 # 판은 다이제스트로 고정한다 — 2026-10-08 의 latest = Squid 6.13 · Ubuntu 24.04. 바꿀 때는 반입 기록(4.9)에 새 다이제스트를
 services:
   egress-proxy:

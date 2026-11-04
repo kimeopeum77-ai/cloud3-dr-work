@@ -1,4 +1,4 @@
-# dr/terraform — 3차 재해 복구의 AWS 쪽
+# dr/terraform — 재해 복구의 AWS 쪽
 
 구축 가이드(CLD-BUILD-DR) AWS 카드가 가리키는 Terraform 이다. 공식 공급자(aws 6.68 · helm 3.3 · kubernetes 3.3)와 공개 모듈(terraform-aws-modules/vpc 6.7.3 · eks 21.29.0)만 쓴다. 계정 번호는 코드(.tf)에 없다 — 프로필이 계정을 정하고, 계정 번호 · 공인 IP 같은 실제 값은 GitHub 저장소 변수에 둔다(비밀 값은 두지 않는다 — 아래 "바꿔 적용할 때"의 표).
 
@@ -14,7 +14,7 @@
 
 GitHub 역할에는 IAM 쓰기가 없다 — 복구 사이트가 쓰는 역할은 3 이 미리 만들고, 4 · 5 는 이름으로 찾아 넘겨 쓰기만 한다(`iam:PassRole`). 원리 설명은 가이드 3.13.
 
-골든 이미지(AMI)는 Terraform 이 아니라 Packer 로 굽는다 — `../packer/`(C-7).
+골든 이미지(AMI)는 Terraform 이 아니라 Packer 로 굽는다 — `../packer/`.
 
 ## 처음 한 번(관리자 PC) — 2026-10-21 적용 완료, 기록으로 둔다
 
@@ -27,7 +27,7 @@ cd bootstrap-dr
 terraform init -backend-config="profile=dr" && terraform apply -var-file ~/dr-tfvars/bootstrap.tfvars   # 이미 적용됨(2026-10-21) — 바꿀 때만
 terraform init -migrate-state -backend-config="profile=dr"   # state 를 방금 만든 버킷으로(처음 한 번은 backend.tf 없이 적용 — 2026-10-21 적용 · 이전 끝, 저장소는 이제 backend.tf)
 cd ../backup  && terraform init -backend-config="profile=dr" && terraform apply -var-file ~/dr-tfvars/backup.tfvars
-aws drs initialize-service --profile dr --region ap-northeast-2   # dr-base 키 정책이 가리키는 DRS 서비스 연결 역할을 먼저 만든다(B-9 · D-7)
+aws drs initialize-service --profile dr --region ap-northeast-2   # dr-base 키 정책이 가리키는 DRS 서비스 연결 역할을 먼저 만든다
 cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply -var-file ~/dr-tfvars/dr-base.tfvars
 ```
 
@@ -58,9 +58,9 @@ cd ../dr-base && terraform init -backend-config="profile=dr" && terraform apply 
 | `DR_ACCOUNT_ID` | 셋 다 | DR 전용 계정 번호(bootstrap-dr · dr-base 의 `account_id`, backup 의 `dr_account_id`) |
 | `ALERT_EMAIL` | 셋 다 | 경보 메일 |
 | `DR_PEOPLE` | bootstrap-dr | 팀원 IAM 사용자, JSON 목록 |
-| `DR_RELEASE_SIGNERS` | bootstrap-dr | 릴리스 서명 담당(B-8) — ECR compweb 에 서명을 올릴 팀원, JSON 목록(`DR_PEOPLE` 안의 이름). 없으면 `[]` |
+| `DR_RELEASE_SIGNERS` | bootstrap-dr | 릴리스 서명 담당 — ECR compweb 에 서명을 올릴 팀원, JSON 목록(`DR_PEOPLE` 안의 이름). 없으면 `[]` |
 | `ONPREM_EGRESS_CIDRS` · `KMS_ADMIN_USERS` | dr-base | JSON 목록 |
-| `ONPREM_CA_CERT` | dr-base · backup | 온프레미스 CA 공개 인증서 PEM(B-3) |
+| `ONPREM_CA_CERT` | dr-base · backup | 온프레미스 CA 공개 인증서 PEM |
 | `BK_ACCOUNT_ID` | backup | 백업 · 감사 계정 번호 — `apply.ps1` 이 `bk` 로그인 계정을 이 값과 대조하고, 공급자 `allowed_account_ids` 로도 건다 |
 | `BK_LOCK_MODE` · `BK_RESTORE_READ_ENABLED` | backup | `GOVERNANCE` · `false` 등 |
 
@@ -84,7 +84,7 @@ cd site && terraform init -backend-config="profile=dr" && terraform plan -lock=f
 - **EKS 는 IRSA 를 만들지 않는다**(`enable_irsa = false`) — OIDC 공급자는 IAM 쓰기라 `gh-dr-apply` 가 못 만든다. 파드 자격은 Pod Identity 만.
 - **대상 그룹에 `eks:eks-cluster-name` 태그를 붙이지 않는다** — TargetGroupBinding 이 쓰는 대상 등록 · 해제 · 상태 조회는 태그 조건이 없다(관리형 정책 원문 확인). 붙이면 Auto Mode 가 Terraform 의 대상 그룹을 고칠 수 있게 된다.
 - **site-apps 를 지울 때 Kyverno 가 마지막** — 이름공간 · TGB 가 Kyverno 에 기대게(`depends_on`) 해, 실패 시 거부 웹훅이 남아 지우기를 막지 않게 한다.
-- **흐름 로그** — 스테이징 · 복구 · 클린룸 VPC 모두 감사 버킷 `flow/` 로(C-8). 감사 버킷의 객체는 누구도 지울 수 없다(버킷 정책 `NoDelete`, 수명 주기 180일만).
+- **흐름 로그** — 스테이징 · 복구 · 클린룸 VPC 모두 감사 버킷 `flow/` 로. 감사 버킷의 객체는 누구도 지울 수 없다(버킷 정책 `NoDelete`, 수명 주기 180일만).
 - **`kms-key-admin` 은 `kms_admin_users`(dr-base 변수)에 적은 IAM 사용자만 MFA 로 맡는다** — 계정 관리자 세션으로는 못 맡는다. 단 AdministratorAccess 는 역할 신뢰 정책 자체를 바꿀 수 있어, 완전한 분리는 Organizations SCP 가 있어야 한다(지금은 경보로 본다).
 - `account_id` 를 주면 다른 계정에는 적용을 거부한다(`allowed_account_ids`) — `apply.ps1` · `dr-plan` · `teardown.sh` 는 저장소 변수 `DR_ACCOUNT_ID` · `BK_ACCOUNT_ID` 로 늘 준다.
 

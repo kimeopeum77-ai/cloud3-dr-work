@@ -1,4 +1,4 @@
-# k3s 가 자동으로 설치한다(3차 C-2) — L2 만 쓰므로 FRR 은 끈다(이미지 quay.io 만)
+# k3s 가 자동으로 설치한다 — L2 만 쓰므로 FRR 은 끈다(이미지 quay.io 만)
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata: { name: metallb, namespace: kube-system }

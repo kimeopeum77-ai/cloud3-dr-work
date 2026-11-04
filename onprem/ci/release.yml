@@ -1,4 +1,4 @@
-# 점검 웹 저장소(web/compweb)의 .gitea/workflows/release.yml — 3차 B-7
+# 점검 웹 저장소(web/compweb)의 .gitea/workflows/release.yml
 # 태그 v* 를 올리면: 빌드 → 취약점 검사 → Gitea 레지스트리 넣기 → CI 키 서명 → ECR 로 복사(서명 포함)
 # 사람 서명(릴리스 담당자, B-8)이 더해져야 두 사이트에서 뜬다(Kyverno). 도구는 Gitea generic(반입 4.8)에서
 name: release
@@ -60,4 +60,4 @@ jobs:
           printf '{"credHelpers":{"%s":"ecr-login"}}' "$ECR" > ~/.docker/config.json
           echo "${{ secrets.REGISTRY_PUSH_TOKEN }}" | cosign login gitea.nube.it.kr -u ci --password-stdin
           cosign copy --force "$IMG@$D" "$ECR/compweb:$V"
-          echo "다이제스트 $D — 릴리스 담당자 서명(B-8) 차례"
+          echo "다이제스트 $D — 릴리스 담당자 서명 차례"

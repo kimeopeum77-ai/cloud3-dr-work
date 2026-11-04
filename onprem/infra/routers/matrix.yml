@@ -1,13 +1,13 @@
-# matrix.yml — 망분리 통신목록(3차). 이 파일이 원본이다
+# matrix.yml — 망분리 통신목록. 이 파일이 원본이다
 # files/netseg-common.nft 는 tools/render.py 가 여기서 만든다 — 손으로 고치지 않는다
 #   python3 tools/render.py          공통 파일을 다시 만든다
 #   python3 tools/render.py --check  공통 파일이 이 파일과 같은지 본다(다르면 1)
 #
-# 3차 기준(2026-10-22 재설계)
+# 현행 기준(2026-10-22 재설계)
 #   - itam 앱(GLPI · OCS · 점검 웹 · NetBox)은 k3s 3노드에서 돈다. 파드는 SNAT 없이 노드 주소(itam_nodes)로 나가고,
-#     바깥에서는 MetalLB 서비스 주소(.11 ~ .14 — 2차와 같은 주소)로 받는다. itam-node 는 쓰지 않는다
+#     바깥에서는 MetalLB 서비스 주소(.11 ~ .14 — 기존과 같은 주소)로 받는다. itam-node 는 쓰지 않는다
 #   - sec-1 k3s(Keycloak · Argo CD 허브)는 서비스 주소 .20.11 로 나간다(k3s-snat)
-#   - 번호는 2차 · 3차 문서와 같게 둔다. 합친 번호는 merged_into, 지운 번호는 retired 에 적는다
+#   - 번호는 망분리 정책 기술문서와 같게 둔다. 합친 번호는 merged_into, 지운 번호는 retired 에 적는다
 #
 # 통신 한 건
 #   id · name · from · to · ports(proto 별) · at(판정 위치) · why
@@ -73,7 +73,7 @@ groups:
   rt_no_dmz:  [rt_itam, rt_sec, rt_mon, rt_data, rt_storage]   # DNS · NTP 가 같은 구간인 rt-dmz 는 뺀다
   rt_no_mon:  [rt_itam, rt_sec, rt_dmz, rt_data, rt_storage]   # Zabbix 가 같은 구간인 rt-mon 은 뺀다
   rt_no_sec:  [rt_itam, rt_mon, rt_dmz, rt_data, rt_storage]   # Wazuh · Gitea 가 같은 구간인 rt-sec 은 뺀다
-  oidc:       [itam_nodes, mattermost, grafana, gitea]          # 3차 OIDC 클라이언트 6개(B-6): GLPI · 점검 웹 · NetBox(파드) · Mattermost · Grafana · Gitea
+  oidc:       [itam_nodes, mattermost, grafana, gitea]          # OIDC 클라이언트 6개: GLPI · 점검 웹 · NetBox(파드) · Mattermost · Grafana · Gitea
   egress:     [db_b, drs_test, gitea, sec1, grafana, keycloak]  # 바깥 HTTPS 를 프록시로 — DRS · S3 덤프 · 미러 · 러너 · CloudWatch · Argo CD 차트
   drs:        [db_b, drs_test]
   internet:   ["!= 192.168.0.0/16"]
@@ -138,16 +138,16 @@ flows:
 
   # ── 백업 · DR
   - { id: 58, name: SEC → NFS 백업, from: wazuh, to: nfs, tcp: [2049], at: common }
-  - { id: 73, name: 매일 덤프 사본(NFSv4), from: db_b, to: nfs, tcp: [2049], at: common, why: "3차 A-7" }
-  - { id: 69, name: 바깥 HTTPS 프록시, from: egress, to: gw, tcp: [3128], at: common, why: "3차 D-2 — DRS · Roles Anywhere · S3 덤프(db-b), 푸시 미러(Gitea), 러너(sec-1), CloudWatch(Grafana), 공식 차트(Argo CD 허브 — sec-1 서비스 주소 20.11). drs_test 는 임시" }
+  - { id: 73, name: 매일 덤프 사본(NFSv4), from: db_b, to: nfs, tcp: [2049], at: common, why: "매일 덤프의 두 번째 사본" }
+  - { id: 69, name: 바깥 HTTPS 프록시, from: egress, to: gw, tcp: [3128], at: common, why: "DRS · Roles Anywhere · S3 덤프(db-b), 푸시 미러(Gitea), 러너(sec-1), CloudWatch(Grafana), 공식 차트(Argo CD 허브 — sec-1 서비스 주소 20.11). drs_test 는 임시" }
 
   # ── GitOps
-  - { id: 70, name: Argo CD 허브 → itam k3s API, from: keycloak, to: $ITAM_NODES, tcp: [6443], at: common, why: "3차 D-4 — 허브는 sec-1 서비스 주소로 나간다. 세 노드 모두 server" }
+  - { id: 70, name: Argo CD 허브 → itam k3s API, from: keycloak, to: $ITAM_NODES, tcp: [6443], at: common, why: "허브는 sec-1 서비스 주소로 나간다. 세 노드 모두 server" }
 
   # ── 인터넷 출구(rt-dmz 하나)
   - { id: 40, name: 미러 업스트림 동기화, from: gw, to: internet, tcp: [443], at: internet }
   - { id: 47, name: 미러 외부 이름 해석, from: gw, to: public_dns, tcp: [53], udp: [53], at: internet }
-  - { id: 71, name: DRS 복제 데이터, from: drs, to: internet, tcp: [1500], at: internet, why: "3차 D-2 ⑥ — rt-dmz 가 masquerade(routers/rt-dmz.nft)" }
+  - { id: 71, name: DRS 복제 데이터, from: drs, to: internet, tcp: [1500], at: internet, why: "rt-dmz 가 masquerade(routers/rt-dmz.nft)" }
 
   # ── 구간 안(라우터를 지나지 않는다 — 서버 방화벽만)
   - { id: 22, name: Grafana → Loki, from: grafana, to: loki, tcp: [3100], at: segment }
@@ -157,7 +157,7 @@ flows:
   - { id: 44, name: DNS 존 변경 통보, from: dns1, to: dns2, udp: [53], at: segment }
   - { id: 45, name: DMZ Keepalived VRRP, from: edge, to: vrrp, vrrp: true, at: segment }
   - { id: 46, name: DATA Keepalived VRRP(MaxScale), from: maxscale, to: vrrp, vrrp: true, at: segment }
-  - { id: 48, name: NetBox → OCS API, from: netbox, to: ocs, tcp: [80], at: segment, why: "3차 — 둘 다 k3s 파드라 클러스터 안 통신" }
+  - { id: 48, name: NetBox → OCS API, from: netbox, to: ocs, tcp: [80], at: segment, why: "둘 다 k3s 파드라 클러스터 안 통신" }
   - { id: 52, name: HAProxy → 백엔드 PostgreSQL, from: haproxy, to: [pg_pri, pg_stb], tcp: [5432], at: segment }
   - { id: 53, name: PostgreSQL 스트리밍 복제, from: pg_stb, to: pg_pri, tcp: [5432], at: segment }
   - { id: 54, name: DATA Keepalived VRRP(HAProxy), from: haproxy, to: vrrp, vrrp: true, at: segment }
@@ -176,7 +176,7 @@ merged_into:
   75: [50]           # 3노드 파드 → Wazuh API
 
 retired:
-  18: 2차 결번
+  18: 결번
   34: 라우터 → NetBox API — 쓰지 않음(PR #3)
-  55: 2차 결번
+  55: 결번
   59: NetBox → PG 읽기 전용 5433 — 쓰지 않음(PR #3)

@@ -1,5 +1,5 @@
 [Unit]
-Description=공인 인증서 받기 · 갱신 (3차 D-5, lego)
+Description=공인 인증서 받기 · 갱신 (lego)
 After=network-online.target docker.service
 [Service]
 Type=oneshot

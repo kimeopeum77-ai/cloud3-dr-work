@@ -1,4 +1,4 @@
-# k3s 가 자동으로 설치한다(3차 C-2 에서 놓는다) — 허브(sec-1)에만. 복구 사이트(EKS)와 같은 차트 · 같은 판
+# k3s 가 자동으로 설치한다(에서 놓는다) — 허브(sec-1)에만. 복구 사이트(EKS)와 같은 차트 · 같은 판
 # dex 는 끄고(Keycloak OIDC 직접), redis 는 docker.io 공식 이미지(gw 5000), SOPS 는 ksops(공식 이미지)로 푼다
 apiVersion: helm.cattle.io/v1
 kind: HelmChart

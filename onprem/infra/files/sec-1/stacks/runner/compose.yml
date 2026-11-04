@@ -1,4 +1,4 @@
-# Gitea Actions 러너 — 2차 그대로 + 3차 빌드 라벨(B-7). config.yaml 의 labels 가 등록값보다 앞선다
+# Gitea Actions 러너 — 기존 그대로 + 빌드 라벨. config.yaml 의 labels 가 등록값보다 앞선다
 services:
   runner: {
     image: "gitea/act_runner:0.2.11",

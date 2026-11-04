@@ -1,4 +1,4 @@
-# 백업 · 감사 계정 — 사람이 관리자로 적용한다(3차 D-6 · B-4 · E-3 · C-8). 유료 플랜(2026-10-27 전환 — GuardDuty 를 쓰려고)
+# 백업 · 감사 계정 — 사람이 관리자로 적용한다. 유료 플랜(2026-10-27 전환 — GuardDuty 를 쓰려고)
 # 복구 사이트를 다루는 사람 · GitHub 역할은 이 계정에 권한이 없다(D3)
 
 data "aws_caller_identity" "me" {}
@@ -53,7 +53,7 @@ resource "aws_s3_bucket_public_access_block" "dump" {
 resource "aws_s3_bucket_lifecycle_configuration" "dump" {
   bucket = aws_s3_bucket.dump.id
   rule {
-    id     = "dump-35d" # E-3 — Object Lock 은 객체만 지킨다. 규칙은 바꾸거나 지울 수 있어 변경 시도 경보(C-8)가 본다
+    id     = "dump-35d" # E-3 — Object Lock 은 객체만 지킨다. 규칙은 바꾸거나 지울 수 있어 변경 시도 경보가 본다
     status = "Enabled"
     filter { prefix = "db/" }
     expiration { days = 35 }
@@ -167,7 +167,7 @@ data "aws_iam_policy_document" "trail" {
       values   = [local.me, var.dr_account_id]
     }
   }
-  # DR 계정 VPC 흐름 로그(C-8) — flow/ 아래에만
+  # DR 계정 VPC 흐름 로그 — flow/ 아래에만
   statement {
     sid       = "FlowLogWrite"
     actions   = ["s3:PutObject"]
@@ -235,7 +235,7 @@ resource "aws_cloudtrail" "backup" {
   depends_on                    = [aws_s3_bucket_policy.trail]
 }
 
-# ── Roles Anywhere — 온프레미스 CA(B-3)를 믿고, 인증서 CN 으로 머신을 가린다
+# ── Roles Anywhere — 온프레미스 CA를 믿고, 인증서 CN 으로 머신을 가린다
 resource "aws_rolesanywhere_trust_anchor" "ca" {
   name    = "netseg-internal-ca"
   enabled = true
@@ -387,7 +387,7 @@ resource "aws_rolesanywhere_profile" "servers" {
   role_arns        = concat([aws_iam_role.dump_put.arn, aws_iam_role.sec_backup.arn], aws_iam_role.restore_read[*].arn)
 }
 
-# ── 경보(C-8) — 보관 · 정책 · 기록을 바꾸려는 시도는 메일로
+# ── 경보 — 보관 · 정책 · 기록을 바꾸려는 시도는 메일로
 resource "aws_sns_topic" "alerts" {
   name = "backup-alerts"
 }
@@ -497,7 +497,7 @@ resource "aws_cloudwatch_metric_alarm" "backup_missing" {
   ok_actions          = [aws_sns_topic.alerts.arn] # 다시 들어오면 회복 메일
 }
 
-# ── GuardDuty(C-8) — 평소 사람이 보지 않는 계정의 자격 증명 탈취 · 이상 API · 덤프 버킷 이상 접근을 찾는다
+# ── GuardDuty — 평소 사람이 보지 않는 계정의 자격 증명 탈취 · 이상 API · 덤프 버킷 이상 접근을 찾는다
 # 기본 탐지(CloudTrail 관리 이벤트 · VPC 흐름 · DNS)는 탐지기를 켜면 함께 켜진다. 이 계정의 핵심은 덤프 버킷이므로
 # S3 데이터 이벤트를 더한다. 이 계정에 없는 자원(EKS · EC2 · RDS · Lambda)의 보호는 끈다 — 새 탐지기는 기본으로 모두 켜진다
 resource "aws_guardduty_detector" "this" {

@@ -1,4 +1,4 @@
-# DR 전용 계정 기반 — 사람이 관리자로 한 번 적용한다(3차 B-2 · D-3 · C-7). 지우지 않는다
+# DR 전용 계정 기반 — 사람이 관리자로 한 번 적용한다. 지우지 않는다
 # 처음 한 번은 로컬 state 로 적용하고 S3 로 옮겼다(README, 2026-10-21) — 지금은 backend.tf(S3)
 
 data "aws_caller_identity" "me" {}
@@ -82,7 +82,7 @@ resource "aws_iam_role" "gh_apply" {
   assume_role_policy = data.aws_iam_policy_document.gh_trust["apply"].json
 }
 
-# 복구 사이트(site · site-apps)만 만들고 지운다. IAM 쓰기 · KMS 키 삭제 · DRS 설정 변경은 없다(D-3)
+# 복구 사이트(site · site-apps)만 만들고 지운다. IAM 쓰기 · KMS 키 삭제 · DRS 설정 변경은 없다
 data "aws_iam_policy_document" "gh_apply" {
   statement {
     sid = "SiteResources"
@@ -126,7 +126,7 @@ resource "aws_iam_role_policy" "gh_apply" {
   role   = aws_iam_role.gh_apply.id
   policy = data.aws_iam_policy_document.gh_apply.json
 }
-# 골든 이미지 빌드 전용(C-7) — 관리 평면 역할과 나눈다. 임시 EC2 · AMI 등록만
+# 골든 이미지 빌드 전용 — 관리 평면 역할과 나눈다. 임시 EC2 · AMI 등록만
 data "aws_iam_policy_document" "gh_image_trust" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -207,7 +207,7 @@ resource "aws_iam_role_policy" "gh_image" {
   policy = data.aws_iam_policy_document.gh_image.json
 }
 
-# ── 예산 경보(B-2) — 실제 비용 기준 $50 · $100 · $150
+# ── 예산 경보 — 실제 비용 기준 $50 · $100 · $150
 resource "aws_budgets_budget" "monthly" {
   name         = "dr-monthly"
   budget_type  = "COST"
@@ -297,7 +297,7 @@ resource "aws_iam_group_policy_attachment" "people_read" {
 
 
 
-# ── 릴리스 서명 담당(3차 B-8) — 관리자 PC 에서 cosign 으로 ECR compweb 에 서명을 올린다(cosign copy --only=sig)
+# ── 릴리스 서명 담당 — 관리자 PC 에서 cosign 으로 ECR compweb 에 서명을 올린다(cosign copy --only=sig)
 # 팀원은 읽기 전용이라 release_signers 에 적은 사람만 이 그룹에 더한다. 저장소 하나(compweb)에 받기 · 올리기만 —
 # 지우기 · 수명 주기 · 저장소 정책 바꾸기는 없고, 태그는 덮어쓸 수 없다(IMMUTABLE, dr-base). MFA 없는 로그인은 people 그룹의 DenyAllWithoutMFA 가 막는다
 resource "aws_iam_group" "release_signers" {

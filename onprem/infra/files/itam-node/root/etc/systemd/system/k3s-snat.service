@@ -1,5 +1,5 @@
 [Unit]
-Description=k3s 파드 출발지를 서비스 주소로(3차 C-2)
+Description=k3s 파드 출발지를 서비스 주소로
 After=network-online.target firewalld.service
 Before=k3s.service
 [Service]

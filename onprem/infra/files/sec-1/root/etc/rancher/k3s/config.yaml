@@ -1,4 +1,4 @@
-# k3s 설정(3차 C-2) — k3s 가 시작할 때 읽는다
+# k3s 설정 — k3s 가 시작할 때 읽는다
 node-ip: 192.168.20.21
 flannel-iface: ens160
 cluster-cidr: 10.42.0.0/16

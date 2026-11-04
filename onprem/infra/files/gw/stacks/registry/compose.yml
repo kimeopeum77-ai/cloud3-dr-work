@@ -1,4 +1,4 @@
-# gw 이미지 캐시 — 2차 그대로(5000 · 5001 · 5002 · 5003) + 3차 ghcr(5004, D-14)
+# gw 이미지 캐시 — 기존 그대로(5000 · 5001 · 5002 · 5003) + ghcr(5004)
 x-lt: &lt "/etc/localtime:/etc/localtime:ro"
 x-tls: &tls { REGISTRY_HTTP_TLS_CERTIFICATE: /certs/gw.crt,
   REGISTRY_HTTP_TLS_KEY: /certs/gw.key }

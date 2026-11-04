@@ -1,4 +1,4 @@
-# 점검 웹 — 2차 compose 와 같은 이미지 · 사용자(989:986) · 읽기 전용 · CA 묶음 · 백업 폴더
+# 점검 웹 — 기존 compose 와 같은 이미지 · 사용자(989:986) · 읽기 전용 · CA 묶음 · 백업 폴더
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: compweb, labels: { app: compweb }, annotations: { argocd.argoproj.io/sync-wave: "2" } }   # 마이그레이션 Job(웨이브 1) 뒤

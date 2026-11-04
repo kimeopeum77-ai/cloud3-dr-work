@@ -1,4 +1,4 @@
-# 판을 바꿀 때마다 먼저 DB 마이그레이션(2차 ansible 의 alembic upgrade head 와 같다)
+# 판을 바꿀 때마다 먼저 DB 마이그레이션(기존 ansible 의 alembic upgrade head 와 같다)
 apiVersion: batch/v1
 kind: Job
 metadata:

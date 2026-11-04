@@ -1,5 +1,5 @@
-# DR 전용 계정 — 늘 있는 것. 사람이 관리자로 적용한다(3차 B-4 · B-9 · D-7 · C-6 · C-8 · D-9)
-# 복구 사이트(site)가 쓸 IAM 역할도 여기서 만든다 — GitHub 역할에는 IAM 쓰기가 없다(D-3)
+# DR 전용 계정 — 늘 있는 것. 사람이 관리자로 적용한다
+# 복구 사이트(site)가 쓸 IAM 역할도 여기서 만든다 — GitHub 역할에는 IAM 쓰기가 없다
 
 data "aws_caller_identity" "me" {}
 data "aws_region" "here" {}
@@ -10,7 +10,7 @@ locals {
   trail_bucket = "nube-it-kr-dr-trail" # 백업 · 감사 계정(backup 루트가 이 계정의 CloudTrail · 흐름 로그 쓰기를 허용)
 }
 
-# ── KMS 키(B-9) — DRS 복제 디스크용. 삭제 예약 · 비활성은 키 관리 역할만
+# ── KMS 키 — DRS 복제 디스크용. 삭제 예약 · 비활성은 키 관리 역할만
 # 맡을 수 있는 사람은 정해 둔 IAM 사용자(MFA)뿐 — 계정 루트에 열면 계정 관리자도 이 역할을 맡을 수 있다
 resource "aws_iam_role" "kms_admin" {
   name = "kms-key-admin"
@@ -84,7 +84,7 @@ data "aws_iam_policy_document" "kms" {
 }
 
 resource "aws_kms_key" "drs" {
-  description             = "DRS 복제 디스크(3차 B-9)"
+  description             = "DRS 복제 디스크"
   enable_key_rotation     = true
   deletion_window_in_days = 30
   policy                  = data.aws_iam_policy_document.kms.json
@@ -96,7 +96,7 @@ resource "aws_kms_alias" "drs" {
   target_key_id = aws_kms_key.drs.key_id
 }
 
-# ── DRS 복제 자리(D-7) — 복구 사이트가 없을 때(콜드)도 복제는 계속되므로 작은 상시 VPC 에 둔다
+# ── DRS 복제 자리 — 복구 사이트가 없을 때(콜드)도 복제는 계속되므로 작은 상시 VPC 에 둔다
 module "staging_vpc" {
   source  = "terraform-aws-modules/vpc/aws"
   version = "6.7.3"
@@ -108,7 +108,7 @@ module "staging_vpc" {
   map_public_ip_on_launch = true
   enable_nat_gateway      = false
 
-  # 흐름 로그(C-8) — 백업 · 감사 계정 감사 버킷의 flow/ 아래로
+  # 흐름 로그 — 백업 · 감사 계정 감사 버킷의 flow/ 아래로
   enable_flow_log           = true
   flow_log_destination_type = "s3"
   flow_log_destination_arn  = "arn:aws:s3:::${local.trail_bucket}/flow/"
@@ -172,7 +172,7 @@ resource "aws_drs_replication_configuration_template" "this" {
   }
 }
 
-# ── ECR(B-7) — 자체 이미지만. 판 태그 덮어쓰기 금지 — cosign 서명 태그(sha256-*)만 예외(B-8: 릴리스 서명을 CI 서명 옆에 더한다)
+# ── ECR — 자체 이미지만. 판 태그 덮어쓰기 금지 — cosign 서명 태그(sha256-*)만 예외(B-8: 릴리스 서명을 CI 서명 옆에 더한다)
 resource "aws_ecr_repository" "compweb" {
   name                 = "compweb"
   image_tag_mutability = "IMMUTABLE_WITH_EXCLUSION"
@@ -192,7 +192,7 @@ resource "aws_ecr_lifecycle_policy" "compweb" {
   }] })
 }
 
-# ── 공개 영역(D-5 · D-9) — 도메인 등록처의 NS 를 이 영역의 NS 네 개로 위임한다(출력 name_servers)
+# ── 공개 영역 — 도메인 등록처의 NS 를 이 영역의 NS 네 개로 위임한다(출력 name_servers)
 resource "aws_route53_zone" "public" {
   name = "nube.it.kr"
   lifecycle { prevent_destroy = true }
@@ -214,7 +214,7 @@ resource "aws_iam_role_policy" "gh_apply_protect_public_zone" {
   })
 }
 
-# ── Roles Anywhere(B-4) — 온프레미스 CA 를 믿고, 인증서 CN 으로 머신을 가린다
+# ── Roles Anywhere — 온프레미스 CA 를 믿고, 인증서 CN 으로 머신을 가린다
 resource "aws_rolesanywhere_trust_anchor" "ca" {
   name    = "netseg-internal-ca"
   enabled = true
@@ -270,7 +270,7 @@ resource "aws_iam_role_policy" "ecr_push" {
   })
 }
 
-# lego(DNS-01) — _acme-challenge TXT 만 바꿀 수 있다. 새어도 전환 레코드는 못 바꾼다(D-5)
+# lego(DNS-01) — _acme-challenge TXT 만 바꿀 수 있다. 새어도 전환 레코드는 못 바꾼다
 resource "aws_iam_role_policy" "acme_dns" {
   role = aws_iam_role.ra["acme-dns"].id
   policy = jsonencode({
@@ -339,7 +339,7 @@ resource "aws_iam_role_policy_attachment" "kyverno_ecr" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 }
 
-# 복구 DB 서버(DRS 로 뜬 db-b) — SSM 접속 + 사설 영역의 DB 이름 두 개만 바꿀 수 있다(A-10)
+# 복구 DB 서버(DRS 로 뜬 db-b) — SSM 접속 + 사설 영역의 DB 이름 두 개만 바꿀 수 있다
 resource "aws_iam_role" "recovered_db" {
   name = "dr-recovered-db"
   assume_role_policy = jsonencode({
@@ -372,7 +372,7 @@ resource "aws_iam_instance_profile" "recovered_db" {
   role = aws_iam_role.recovered_db.name
 }
 
-# ── 감시(C-8) — GuardDuty 기본 탐지, 기록은 백업 · 감사 계정으로, 위험한 조작은 메일로
+# ── 감시 — GuardDuty 기본 탐지, 기록은 백업 · 감사 계정으로, 위험한 조작은 메일로
 resource "aws_guardduty_detector" "this" {
   enable = true
 }

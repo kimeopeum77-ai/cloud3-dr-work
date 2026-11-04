@@ -1,5 +1,5 @@
-# 복구 사이트 전용(3차 A-10) — 같은 데이터 볼륨 · 같은 server.cnf, 듣는 주소와 읽기 전용만 명령 줄로 덮는다
-# 컨테이너 이름은 2차와 같은 mariadb — 3시간 덤프 db-dump.sh 가 이미지 이름으로 찾아 mariadb-dump 를 그대로 돌린다
+# 복구 사이트 전용 — 같은 데이터 볼륨 · 같은 server.cnf, 듣는 주소와 읽기 전용만 명령 줄로 덮는다
+# 컨테이너 이름은 기존과 같은 mariadb — 3시간 덤프 db-dump.sh 가 이미지 이름으로 찾아 mariadb-dump 를 그대로 돌린다
 services: { mariadb: {
   image: "mariadb:10.11.19",
   container_name: mariadb, network_mode: host,
