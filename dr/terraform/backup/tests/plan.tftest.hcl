@@ -21,6 +21,10 @@ run "plan_default" {
     condition     = aws_iam_role.sec_backup.name == "sec-backup-put" && aws_iam_user.longhorn_backup.name == "longhorn-backup"
     error_message = "온프레미스 재구축 백업 역할 두 개(17장)"
   }
+  assert {
+    condition     = one([for r in aws_s3_bucket_lifecycle_configuration.dump.rule : r if r.id == "images-keep"]).noncurrent_version_expiration[0].noncurrent_days == 31
+    error_message = "재구축 이미지는 지금 판을 두고, 덮인 지난 판만 보관 기간 뒤 지운다"
+  }
 }
 run "plan_restore" {
   command = plan
