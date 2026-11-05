@@ -50,20 +50,35 @@ resource "helm_release" "argocd" {
         { name = "custom-tools", emptyDir = {} },
         { name = "sops-age", secret = { secretName = "sops-age", optional = true } }, # 키는 재해 선언 때
       ]
+      # ksops 이미지(viaductoss/ksops:v4.5.1)에는 셸이 없어 cp 를 못 한다(2026-11-05 훈련에서 Init:RunContainerError).
+      # 온프레미스 허브(sec.yml ksops_build)와 같은 공식 배포본을 체크섬으로 확인해 받는다. 배포본에는 ksops 만 있고
+      # kustomize 는 Argo CD 이미지에 든 것을 그대로 쓴다(허브와 같다)
       initContainers = [{
-        name         = "install-ksops"
-        image        = "docker.io/viaductoss/ksops:v4.5.1"
-        command      = ["/bin/sh", "-c"]
-        args         = ["cp ksops kustomize /custom-tools/"]
+        name    = "install-ksops"
+        image   = "docker.io/curlimages/curl:8.11.1"
+        command = ["/bin/sh", "-c"]
+        args = [join(" && ", [
+          "curl -fsSL --retry 5 -o /tmp/ksops.tgz ${local.ksops.url}",
+          "echo '${local.ksops.sha256}  /tmp/ksops.tgz' | sha256sum -c -",
+          "tar -xzf /tmp/ksops.tgz -C /custom-tools ksops",
+          "chmod 755 /custom-tools/ksops",
+        ])]
         volumeMounts = [{ mountPath = "/custom-tools", name = "custom-tools" }]
       }]
       volumeMounts = [
-        { mountPath = "/usr/local/bin/kustomize", name = "custom-tools", subPath = "kustomize" },
         { mountPath = "/usr/local/bin/ksops", name = "custom-tools", subPath = "ksops" },
         { mountPath = "/.config/sops/age", name = "sops-age" },
       ]
     }
   })]
+}
+
+# ksops 공식 배포본 — 온프레미스 허브(infra sec.yml ksops_build)와 같은 값(체크섬은 배포처 checksums.txt 와 같다)
+locals {
+  ksops = {
+    url    = "https://github.com/viaduct-ai/kustomize-sops/releases/download/v4.5.1/ksops_4.5.1_Linux_x86_64.tar.gz"
+    sha256 = "9641e03a301bf2fc4b98d0e837a0351e1ca443ecd7a68b25e6af2149fbb2ef30"
+  }
 }
 
 # DR 앱 — Argo CD 공식 argocd-apps 차트로 만든다. 이미지 주소(ECR, 계정 번호)를 git 에 두지 않으려고 여기서 바꾼다
