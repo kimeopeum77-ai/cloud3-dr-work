@@ -2,6 +2,7 @@
 # 역할 · 공개 영역 · KMS 는 dr-base 에 있고 이름으로 찾는다. 이 루트는 IAM 을 만들지 않는다
 
 data "aws_region" "here" {}
+data "aws_caller_identity" "me" {} # 읽기 전용 팀원 ARN(eks_viewer_users) — 계정 번호를 코드에 쓰지 않는다
 
 data "aws_iam_role" "eks_cluster" { name = "dr-eks-cluster" }
 data "aws_iam_role" "eks_node" { name = "dr-eks-auto-node" }
@@ -125,14 +126,25 @@ module "eks" {
   endpoint_public_access       = true
   endpoint_public_access_cidrs = distinct(concat(var.admin_cidrs, var.ci_runner_cidrs))
 
-  enable_cluster_creator_admin_permissions = true                                             # gh-dr-apply 가 site-apps 를 적용한다
-  access_entries = { for i, arn in distinct(var.eks_admin_principal_arns) : "admin-${i}" => { # 사람 kubectl — CI 는 EKS_ADMIN_ARNS
-    principal_arn = arn
-    policy_associations = { admin = {
-      policy_arn   = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
-      access_scope = { type = "cluster" }
-    } }
-  } }
+  enable_cluster_creator_admin_permissions = true # gh-dr-apply 가 site-apps 를 적용한다
+  access_entries = merge(
+    { for i, arn in distinct(var.eks_admin_principal_arns) : "admin-${i}" => { # 사람 kubectl — CI 는 EKS_ADMIN_ARNS
+      principal_arn = arn
+      policy_associations = { admin = {
+        policy_arn   = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+        access_scope = { type = "cluster" }
+      } }
+    } },
+    # 팀원 읽기 전용 — 콘솔 '리소스' 탭 · kubectl get. AmazonEKSViewPolicy 는 Secret 내용을 읽지 못한다. CI 는 EKS_VIEWER_USERS
+    # 이 계정의 IAM 사용자(bootstrap-dr people — ReadOnlyAccess · MFA)라 IAM 쪽 eks:Describe* · List* 는 이미 있다
+    { for u in distinct(var.eks_viewer_users) : "view-${u}" => {
+      principal_arn = "arn:aws:iam::${data.aws_caller_identity.me.account_id}:user/${u}"
+      policy_associations = { view = {
+        policy_arn   = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSViewPolicy"
+        access_scope = { type = "cluster" }
+      } }
+    } },
+  )
 }
 
 # ── 복구 DB 서버 자리 — DRS 기동 설정(CLI)이 이 보안 그룹 · 데이터 서브넷을 쓴다
