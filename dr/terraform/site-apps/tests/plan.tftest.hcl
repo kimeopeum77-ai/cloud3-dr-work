@@ -18,12 +18,12 @@ run "plan" {
     error_message = "온프레미스와 같은 판"
   }
   assert {
-    condition     = length(local.apps) == 9 && local.apps["compweb-dr"].images[0] == "compweb=111111111111.dkr.ecr.ap-northeast-2.amazonaws.com/compweb"
-    error_message = "DR 앱 아홉 · 점검 웹 이미지는 ECR"
+    condition     = length(local.apps) == 11 && local.apps["compweb-dr"].images[0] == "compweb=111111111111.dkr.ecr.ap-northeast-2.amazonaws.com/compweb"
+    error_message = "DR 앱 열하나(Mattermost 포함) · 점검 웹 이미지는 ECR"
   }
   assert {
-    condition     = length(kubernetes_manifest.tgb) == 4
-    error_message = "TargetGroupBinding 넷"
+    condition     = length(kubernetes_manifest.tgb) == 5
+    error_message = "TargetGroupBinding 다섯"
   }
   assert {
     condition     = length(kubernetes_secret_v1.gitops_repo) == 0
