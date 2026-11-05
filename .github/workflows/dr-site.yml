@@ -44,6 +44,12 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with: { terraform_version: 1.16.6, terraform_wrapper: false }   # 감싸개는 node 가 필요하다 — 자체 러너(WSL)에는 node 가 없다(dr-plan 과 같게)
+      # 공급자 캐시 — 자체 러너에 한 번 받은 공급자를 다시 쓴다. 실행마다 releases.hashicorp.com 에서 받다가 연결이 끊겨
+      # D4 가 실패했다(2026-11-05 hashicorp/null). 잠금 파일(.terraform.lock.hcl)의 체크섬과 맞을 때만 캐시를 쓴다
+      - name: 공급자 캐시
+        run: |
+          d="$HOME/.terraform.d/plugin-cache"; mkdir -p "$d"
+          echo "TF_PLUGIN_CACHE_DIR=$d" >> "$GITHUB_ENV"
       - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
         with:
           role-to-assume: ${{ github.event_name == 'pull_request' && vars.PLAN_ROLE_ARN || vars.APPLY_ROLE_ARN }}
