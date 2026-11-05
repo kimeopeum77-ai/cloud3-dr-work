@@ -8,6 +8,8 @@
   connection: local
   become: true
   gather_facts: false
+  # aws(AWS CLI v2)는 /usr/local/bin — sudo(become)의 경로에는 없어 ④ Route 53 단계가 '[Errno 2] aws'로 실패했다(2026-11-05 훈련)
+  environment: { PATH: "/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin" }
   vars:
     promote_test: false        # 로컬 시험에서만 true — AWS 확인 · Route 53 을 건너뛴다
     dr_zone_id: ""             # 비우면 zone_name 으로 찾는다

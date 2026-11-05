@@ -176,6 +176,22 @@ resource "aws_security_group" "db" {
 resource "aws_route53_zone" "private" {
   name = "nube.it.kr"
   vpc { vpc_id = module.vpc.vpc_id }
+  # 승격 플레이북이 넣은 db-pg · db-maria 는 Terraform 이 모른다 — 남아 있으면 destroy 가 HostedZoneNotEmpty 로 멈췄다(2026-11-05 회수 R12)
+  force_destroy = true
+}
+
+# 클러스터 안에서도 앱 이름이 풀리게 — 사설 영역이 있으면 VPC 안은 공개 영역을 보지 않아 keycloak.nube.it.kr 을 못 풀었다
+# (점검 웹 OIDC discovery 실패, 2026-11-05 훈련). 별칭은 ALB 의 공인 주소로 풀리므로 파드는 NAT 를 거쳐 들어온다 — 아래 보안 그룹이 NAT 주소를 받는다
+resource "aws_route53_record" "app_private" {
+  for_each = var.apps
+  zone_id  = aws_route53_zone.private.zone_id
+  name     = "${each.value.host}.nube.it.kr"
+  type     = "A"
+  alias {
+    name                   = aws_lb.this.dns_name
+    zone_id                = aws_lb.this.zone_id
+    evaluate_target_health = false
+  }
 }
 
 # ── ALB — 이름별로 나누고, Keycloak 관리 콘솔은 관리 대역만. 대상 그룹은 TargetGroupBinding(site-apps)이 채운다
@@ -204,12 +220,7 @@ resource "aws_security_group" "alb" {
   name        = "dr-alb"
   description = "ALB - HTTPS from allowed ranges"
   vpc_id      = module.vpc.vpc_id
-  ingress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = distinct(concat(var.allowed_cidrs, var.admin_cidrs))
-  }
+  # 들어오는 규칙은 아래 aws_vpc_security_group_ingress_rule 로만 — 인라인 ingress 와 섞으면 적용할 때마다 서로 지운다
   egress {
     from_port   = 0
     to_port     = 0
@@ -234,6 +245,28 @@ resource "aws_vpc_security_group_ingress_rule" "alb_to_pods" {
   from_port                    = tonumber(each.key)
   to_port                      = tonumber(each.key)
   ip_protocol                  = "tcp"
+}
+
+# 허용 대역 · 관리 대역 → ALB 443
+resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  for_each          = toset(distinct(concat(var.allowed_cidrs, var.admin_cidrs)))
+  security_group_id = aws_security_group.alb.id
+  cidr_ipv4         = each.key
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+}
+
+# NAT 공인 주소 → ALB 443 — 클러스터 안 파드가 앱 이름(사설 영역 별칭 → ALB 공인 주소)으로 들어올 때(OIDC discovery 등).
+# NAT 는 하나(single_nat_gateway) — 주소는 적용 때 정해져 인라인 규칙에 넣으면 plan 에서 목록 전체를 알 수 없다
+resource "aws_vpc_security_group_ingress_rule" "alb_from_nat" {
+  count             = length(module.vpc.natgw_ids) > 0 ? 1 : 0
+  security_group_id = aws_security_group.alb.id
+  cidr_ipv4         = "${module.vpc.nat_public_ips[0]}/32"
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+  description       = "cluster pods via NAT to app names"
 }
 
 resource "aws_lb" "this" {

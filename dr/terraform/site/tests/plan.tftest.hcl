@@ -78,7 +78,7 @@ run "plan_many_admins" {
     error_message = "관리 대역 일곱은 /admin 허용 규칙 셋(우선순위 10 ~ 12)"
   }
   assert {
-    condition     = !contains(flatten([for i in aws_security_group.alb.ingress : i.cidr_blocks]), "192.0.2.10/32")
+    condition     = !contains(keys(aws_vpc_security_group_ingress_rule.alb_https), "192.0.2.10/32")
     error_message = "러너 /32 는 EKS API 에만 — ALB 에는 열지 않는다"
   }
 }
