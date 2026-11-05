@@ -59,6 +59,19 @@ jobs:
           if aws eks describe-cluster --name nube-dr >/dev/null 2>&1; then
             terraform -chdir=site init -input=false
             terraform -chdir=site apply -input=false -auto-approve -target=module.eks   # 러너 /32 를 API 에 연다
+            # Argo CD 훅(compweb-migrate Job 등)의 hook-finalizer 는 Argo CD 가 지운다 — site-apps destroy 가 Argo CD 를 먼저 지우면
+            # 남아 네임스페이스가 Terminating 에서 멈췄다(2026-11-05, destroy 3번 실패). 러너에 kubectl 이 없어 API 를 curl 로 부른다
+            ep=$(aws eks describe-cluster --name nube-dr --query cluster.endpoint --output text)
+            aws eks describe-cluster --name nube-dr --query cluster.certificateAuthority.data --output text | base64 -d > "$RUNNER_TEMP/ca.crt"
+            tok=$(aws eks get-token --cluster-name nube-dr --query status.token --output text)
+            k() { curl -fsS --cacert "$RUNNER_TEMP/ca.crt" -H "Authorization: Bearer $tok" "$@"; }
+            for api in apis/batch/v1/jobs api/v1/pods; do   # 실패해도 destroy 는 이어 간다(남으면 아래가 5분 뒤 시간 초과로 알린다)
+              k "$ep/$api" | jq -r '.items[] | select((.metadata.finalizers // []) | index("argocd.argoproj.io/hook-finalizer")) | "\(.metadata.namespace) \(.metadata.name)"' |
+              while read -r ns name; do
+                echo "훅 finalizer 지움: $api $ns/$name"
+                k -X PATCH -H 'Content-Type: application/merge-patch+json' -d '{"metadata":{"finalizers":null}}' "$ep/${api%/*}/namespaces/$ns/${api##*/}/$name" >/dev/null
+              done || echo "훅 finalizer 정리 실패($api) — 이어 간다"
+            done
             terraform -chdir=site-apps destroy -input=false -auto-approve
           fi
       - name: site
