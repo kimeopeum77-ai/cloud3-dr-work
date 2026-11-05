@@ -18,7 +18,7 @@ run "plan" {
     error_message = "온프레미스와 같은 판"
   }
   assert {
-    condition     = length(local.apps) == 11 && local.apps["compweb-dr"].images[0] == "compweb=111111111111.dkr.ecr.ap-northeast-2.amazonaws.com/compweb"
+    condition     = length(local.apps) == 11 && local.apps["compweb-dr"].images[0] == "gitea.nube.it.kr/web/compweb=111111111111.dkr.ecr.ap-northeast-2.amazonaws.com/compweb"
     error_message = "DR 앱 열하나(Mattermost 포함) · 점검 웹 이미지는 ECR"
   }
   assert {

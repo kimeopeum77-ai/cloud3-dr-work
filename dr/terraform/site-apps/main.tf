@@ -87,10 +87,12 @@ data "aws_caller_identity" "me" {}
 locals {
   ecr  = "${data.aws_caller_identity.me.account_id}.dkr.ecr.${var.region}.amazonaws.com"
   auto = { automated = { prune = true, selfHeal = true }, syncOptions = ["CreateNamespace=true"] }
+  # 이미지 바꾸기 이름은 온프레미스 겹(compweb/kustomization.yaml)이 바꾼 뒤의 이름(gitea.nube.it.kr/web/compweb)이어야 한다 —
+  # "compweb" 으로 두면 겹이 이미 이름을 바꿔 맞지 않아 Gitea 주소가 남는다(2026-11-05 훈련: Kyverno 가 gitea 에 닿지 못해 거부). 판 · 다이제스트는 겹의 것을 그대로 쓴다
   apps = {
     policies-dr   = { path = "policies", ns = "kyverno", wave = "0", sync = local.auto }
     keycloak-dr   = { path = "dr/keycloak", ns = "keycloak", wave = "1", sync = local.auto }
-    compweb-dr    = { path = "dr/compweb", ns = "compweb", wave = "1", sync = local.auto, images = ["compweb=${local.ecr}/compweb"] }
+    compweb-dr    = { path = "dr/compweb", ns = "compweb", wave = "1", sync = local.auto, images = ["gitea.nube.it.kr/web/compweb=${local.ecr}/compweb"] }
     glpi-dr       = { path = "dr/glpi", ns = "glpi", wave = "1", sync = local.auto }
     netbox-dr     = { path = "dr/netbox", ns = "netbox", wave = "1", sync = local.auto }
     mattermost-dr = { path = "dr/mattermost", ns = "mattermost", wave = "1", sync = local.auto }
