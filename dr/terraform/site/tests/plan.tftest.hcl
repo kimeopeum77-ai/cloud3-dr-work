@@ -50,6 +50,23 @@ run "plan_disaster" {
     error_message = "재해 때 켜진다"
   }
 }
+run "plan_viewers" {
+  command = plan
+  variables {
+    eks_viewer_users = ["sdy"]
+  }
+  assert {
+    condition     = contains(keys(module.eks.access_policy_associations), "view-sdy_view") && module.eks.access_policy_associations["view-sdy_view"].policy_arn == "arn:aws:eks::aws:cluster-access-policy/AmazonEKSViewPolicy"
+    error_message = "sdy 는 읽기 전용(AmazonEKSViewPolicy) — 관리자 정책이 아니다"
+  }
+}
+run "plan_bad_viewer" {
+  command = plan
+  variables {
+    eks_viewer_users = ["arn:aws:iam::123456789012:user/sdy"]
+  }
+  expect_failures = [var.eks_viewer_users]
+}
 run "plan_many_admins" {
   command = plan
   variables {

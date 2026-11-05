@@ -35,6 +35,16 @@ variable "eks_admin_principal_arns" {
   default     = []
 }
 
+variable "eks_viewer_users" {
+  description = "EKS 읽기 전용(AmazonEKSViewPolicy — Secret 내용 제외)을 줄 팀원 — 이 계정의 IAM 사용자 이름(bootstrap-dr people)"
+  type        = list(string)
+  default     = []
+  validation {
+    condition     = alltrue([for u in var.eks_viewer_users : can(regex("^[A-Za-z0-9+=,.@_-]{1,64}$", u))])
+    error_message = "IAM 사용자 이름만(ARN 이 아니다)"
+  }
+}
+
 variable "apps" {
   description = "ALB 로 내놓는 앱 — 이름(host) · 파드 포트 · 상태 확인"
   type = map(object({

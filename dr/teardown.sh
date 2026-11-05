@@ -31,7 +31,7 @@ rootvars() {   # 루트 이름 → 그 루트의 TF_VAR_*(선언하지 않은 �
                TF_VAR_lock_mode=$(gv BK_LOCK_MODE GOVERNANCE) TF_VAR_restore_read_enabled=$(gv BK_RESTORE_READ_ENABLED false) ;;
     dr-base) export TF_VAR_onprem_egress_cidrs=$(gv ONPREM_EGRESS_CIDRS '[]') TF_VAR_kms_admin_users=$(gv KMS_ADMIN_USERS '[]') ;;
     site)    export TF_VAR_admin_cidrs=$(gv ADMIN_CIDRS '[]') TF_VAR_allowed_cidrs=$(gv ALLOWED_CIDRS '[]') \
-               TF_VAR_eks_admin_principal_arns=$(gv EKS_ADMIN_ARNS '[]') ;;
+               TF_VAR_eks_admin_principal_arns=$(gv EKS_ADMIN_ARNS '[]') TF_VAR_eks_viewer_users=$(gv EKS_VIEWER_USERS '[]') ;;
   esac
 }
 
