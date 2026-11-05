@@ -73,16 +73,18 @@ locals {
   ecr  = "${data.aws_caller_identity.me.account_id}.dkr.ecr.${var.region}.amazonaws.com"
   auto = { automated = { prune = true, selfHeal = true }, syncOptions = ["CreateNamespace=true"] }
   apps = {
-    policies-dr = { path = "policies", ns = "kyverno", wave = "0", sync = local.auto }
-    keycloak-dr = { path = "dr/keycloak", ns = "keycloak", wave = "1", sync = local.auto }
-    compweb-dr  = { path = "dr/compweb", ns = "compweb", wave = "1", sync = local.auto, images = ["compweb=${local.ecr}/compweb"] }
-    glpi-dr     = { path = "dr/glpi", ns = "glpi", wave = "1", sync = local.auto }
-    netbox-dr   = { path = "dr/netbox", ns = "netbox", wave = "1", sync = local.auto }
+    policies-dr   = { path = "policies", ns = "kyverno", wave = "0", sync = local.auto }
+    keycloak-dr   = { path = "dr/keycloak", ns = "keycloak", wave = "1", sync = local.auto }
+    compweb-dr    = { path = "dr/compweb", ns = "compweb", wave = "1", sync = local.auto, images = ["compweb=${local.ecr}/compweb"] }
+    glpi-dr       = { path = "dr/glpi", ns = "glpi", wave = "1", sync = local.auto }
+    netbox-dr     = { path = "dr/netbox", ns = "netbox", wave = "1", sync = local.auto }
+    mattermost-dr = { path = "dr/mattermost", ns = "mattermost", wave = "1", sync = local.auto }
     # 비밀 값 — 자동 동기화 없음. 재해 선언 때 SOPS 키를 넣고 손으로 동기화한다
-    keycloak-secrets-dr = { path = "keycloak-secrets", ns = "keycloak", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
-    compweb-secrets-dr  = { path = "compweb-secrets", ns = "compweb", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
-    glpi-secrets-dr     = { path = "glpi-secrets", ns = "glpi", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
-    netbox-secrets-dr   = { path = "netbox-secrets", ns = "netbox", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
+    keycloak-secrets-dr   = { path = "keycloak-secrets", ns = "keycloak", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
+    compweb-secrets-dr    = { path = "compweb-secrets", ns = "compweb", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
+    glpi-secrets-dr       = { path = "glpi-secrets", ns = "glpi", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
+    netbox-secrets-dr     = { path = "netbox-secrets", ns = "netbox", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } }
+    mattermost-secrets-dr = { path = "mattermost-secrets", ns = "mattermost", wave = "0", sync = { syncOptions = ["CreateNamespace=true"] } } # gitops mattermost-secrets(mattermost-db: datasource) — 아직 없다
   }
 }
 

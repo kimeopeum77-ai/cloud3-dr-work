@@ -22,7 +22,7 @@ run "plan_cold" {
     error_message = "평소에는 이름 전환 · WAF · 클린룸이 없다"
   }
   assert {
-    condition     = length(aws_lb_target_group.app) == 4
+    condition     = length(aws_lb_target_group.app) == 5
     error_message = "대상 그룹 넷"
   }
   assert {
@@ -46,7 +46,7 @@ run "plan_disaster" {
     cleanroom_enabled = true
   }
   assert {
-    condition     = length(aws_route53_record.app) == 4 && length(aws_wafv2_web_acl.this) == 1 && length(module.cleanroom) == 1
+    condition     = length(aws_route53_record.app) == 5 && length(aws_wafv2_web_acl.this) == 1 && length(module.cleanroom) == 1
     error_message = "재해 때 켜진다"
   }
 }

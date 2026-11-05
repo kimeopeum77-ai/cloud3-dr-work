@@ -49,6 +49,8 @@ variable "apps" {
     glpi     = { host = "glpi", port = 80, health_path = "/status.php" } # GLPI · DB 상태(JSON) — 200
     # NetBox 는 Host 가 ALLOWED_HOSTS 에 없으면 400 — 상태 검사의 Host 는 파드 주소라 configuration.py 가 POD_IP 를 더한다(gitops dr/netbox)
     netbox = { host = "netbox", port = 8080, health_path = "/login/" }
+    # Mattermost — 인증 없이 200 을 주는 상태 확인(api/v4/system/ping)
+    mattermost = { host = "mattermost", port = 8065, health_path = "/api/v4/system/ping" }
   }
 }
 
